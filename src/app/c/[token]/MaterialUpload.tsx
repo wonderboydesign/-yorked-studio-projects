@@ -16,6 +16,13 @@ const MAX = 100 * 1024 * 1024;
 const mb = (n: number | null) => (n === null ? "" : n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const day = (iso: string) => new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short" });
 
+export interface SentLink {
+  id: string;
+  title: string;
+  url: string;
+  createdAt: string;
+}
+
 interface Job {
   key: string;
   name: string;
@@ -27,10 +34,15 @@ interface Job {
 
 // Subida directa de fotos, videos cortos y documentos del cliente. Para videos
 // pesados se muestra el link (Dropbox, Drive…) que configuró el estudio.
-export default function MaterialUpload({ token, link, initialFiles }: { token: string; link: string | null; initialFiles: MaterialFile[] }) {
+export default function MaterialUpload({ token, link, initialFiles, initialLinks = [] }: { token: string; link: string | null; initialFiles: MaterialFile[]; initialLinks?: SentLink[] }) {
   const [files, setFiles] = useState<MaterialFile[]>(initialFiles);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [drag, setDrag] = useState(false);
+  const [links, setLinks] = useState<SentLink[]>(initialLinks);
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkTitle, setLinkTitle] = useState("");
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [linkError, setLinkError] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const busy = jobs.some((j) => !j.done && !j.error);
 
@@ -80,6 +92,29 @@ export default function MaterialUpload({ token, link, initialFiles }: { token: s
       } else {
         setJobs((js) => js.map((j) => (j.done ? { ...j, done: false, error: "Se subió, pero no se pudo registrar. Avísanos por WhatsApp." } : j)));
       }
+    }
+  }
+
+  // Pegar una liga (Drive, Dropbox, WeTransfer…) cuando el material no está suelto
+  async function addLink(e: React.FormEvent) {
+    e.preventDefault();
+    setLinkError("");
+    setLinkBusy(true);
+    try {
+      const res = await fetch(`/api/public/portal/${token}/material-links`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: linkUrl, title: linkTitle }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error ?? "No se pudo guardar la liga.");
+      setLinks((cur) => [{ id: data.id, title: data.title, url: data.url, createdAt: data.createdAt }, ...cur]);
+      setLinkUrl("");
+      setLinkTitle("");
+    } catch (err) {
+      setLinkError(err instanceof Error ? err.message : "No se pudo guardar la liga.");
+    } finally {
+      setLinkBusy(false);
     }
   }
 
@@ -148,6 +183,50 @@ export default function MaterialUpload({ token, link, initialFiles }: { token: s
               </li>
             ))}
           </ul>
+        )}
+
+        {/* ¿El material está en otro lugar? Pegar la liga */}
+        <form onSubmit={addLink} className="mt-8 border-t border-black pt-4">
+          <p className="text-[17px] font-medium leading-snug">¿Tu material está en otro lugar?</p>
+          <p className="mt-1 text-[13px] text-black/70">Pega aquí la liga (Drive, Dropbox, WeTransfer, Instagram…). Revisa que esté abierta para que podamos verla.</p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+            <input
+              value={linkUrl}
+              onChange={(e) => setLinkUrl(e.target.value)}
+              placeholder="https://drive.google.com/…"
+              aria-label="Liga de tu material"
+              className="w-full border border-black/20 bg-white px-4 py-3 text-[15px] text-[#111] outline-none focus:border-black"
+              required
+            />
+            <input
+              value={linkTitle}
+              onChange={(e) => setLinkTitle(e.target.value)}
+              placeholder="Nombre (opcional)"
+              aria-label="Nombre de la liga"
+              maxLength={120}
+              className="w-full border border-black/20 bg-white px-4 py-3 text-[15px] text-[#111] outline-none focus:border-black"
+            />
+            <button type="submit" disabled={linkBusy || !linkUrl.trim()} className="pill-dark justify-center disabled:opacity-60">
+              {linkBusy ? "Enviando…" : "Enviar liga"}
+            </button>
+          </div>
+          {linkError && <p className="mt-2 text-[13px] text-[#b42318]">{linkError}</p>}
+        </form>
+
+        {links.length > 0 && (
+          <div className="mt-6">
+            <p className="eyebrow mb-3">Ligas que nos enviaste · {links.length}</p>
+            <ul>
+              {links.map((l) => (
+                <li key={l.id} className="flex items-center justify-between gap-3 border-t border-black/10 py-3 text-[14px]">
+                  <a href={l.url} target="_blank" rel="noreferrer noopener" className="min-w-0 truncate hover:underline">
+                    {l.title}
+                  </a>
+                  <span className="shrink-0 text-[12px] text-black/70">{day(l.createdAt)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
 
         {files.length > 0 && (
