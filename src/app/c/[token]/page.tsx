@@ -505,6 +505,9 @@ export default async function ClientPortal({
               initialFiles={project.documents
                 .filter((d) => d.kind === "client_material")
                 .map((d) => ({ id: d.id, name: d.name, url: d.url, size: d.size, createdAt: d.createdAt.toISOString() }))}
+              initialLinks={project.links
+                .filter((l) => l.kind === "client_link")
+                .map((l) => ({ id: l.id, title: l.title, url: l.url, createdAt: l.createdAt.toISOString() }))}
             />
           </section>
         )}

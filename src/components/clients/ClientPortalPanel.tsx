@@ -286,6 +286,7 @@ export default function ClientPortalPanel({
   const certificates = s?.documents.filter((d) => d.kind === "tax_certificate") ?? [];
   const invoices = s?.documents.filter((d) => d.kind === "invoice") ?? [];
   const materials = s?.documents.filter((d) => d.kind === "client_material") ?? [];
+  const clientLinks = s?.links.filter((l) => l.kind === "client_link") ?? [];
   const shortDate = (iso: string) => new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short" });
 
   const clientTotal = s?.payments.reduce((n, p) => n + clientAmount(p.amount, p.withIva), 0) ?? 0;
@@ -413,7 +414,11 @@ export default function ClientPortalPanel({
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-base">Material del cliente</h3>
-                {s.materialEnabled && <span className="text-xs text-muted">{materials.length} {materials.length === 1 ? "archivo" : "archivos"}</span>}
+                {s.materialEnabled && (
+                  <span className="text-xs text-muted">
+                    {materials.length} {materials.length === 1 ? "archivo" : "archivos"} · {clientLinks.length} {clientLinks.length === 1 ? "liga" : "ligas"}
+                  </span>
+                )}
               </div>
               <div className="space-y-3 rounded-2xl bg-ink/[0.04] p-4">
                 <label className="flex items-center gap-2 text-sm">
@@ -437,6 +442,31 @@ export default function ClientPortalPanel({
                       Fotos y archivos ligeros se suben directo al portal (hasta 100 MB cada uno). Para videos pesados te recomiendo una{" "}
                       <span className="text-ink">solicitud de archivos de Dropbox</span> (el cliente sube sin tener cuenta): se muestra como “Subir archivos grandes”.
                     </p>
+                    {clientLinks.length > 0 && (
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted">Ligas que pegó el cliente</p>
+                        <ul className="max-h-48 divide-y divide-ink/10 overflow-y-auto rounded-xl bg-paper/60 px-3 text-sm">
+                          {clientLinks.map((l) => (
+                            <li key={l.id} className="flex items-center gap-3 py-2">
+                              <a href={l.url} target="_blank" rel="noreferrer noopener" className="min-w-0 flex-1 truncate hover:underline">
+                                {l.title}
+                              </a>
+                              <span className="shrink-0 text-xs text-muted">{shortDate(l.createdAt)}</span>
+                              <button
+                                onClick={async () => {
+                                  if (!window.confirm(`¿Quitar la liga "${l.title}"?`)) return;
+                                  setLinks(s.links.filter((x) => x.id !== l.id));
+                                  await fetch(`/api/links/${l.id}`, { method: "DELETE" });
+                                }}
+                                className="shrink-0 text-xs text-muted hover:text-red-600"
+                              >
+                                Quitar
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                     {materials.length > 0 && (
                       <ul className="max-h-60 divide-y divide-ink/10 overflow-y-auto rounded-xl bg-paper/60 px-3 text-sm">
                         {materials.map((d) => (

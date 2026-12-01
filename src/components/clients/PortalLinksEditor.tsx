@@ -9,7 +9,8 @@ export type LinkKind = "delivery" | "meeting" | "brand" | "platform";
 
 export interface PortalLinkRow {
   id: string;
-  kind: LinkKind;
+  // client_link: liga de material que pegó el cliente en su portal
+  kind: LinkKind | "client_link";
   title: string;
   url: string;
   pathname: string | null;
