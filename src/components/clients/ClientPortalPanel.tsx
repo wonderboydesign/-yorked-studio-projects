@@ -652,6 +652,8 @@ export default function ClientPortalPanel({
 
             <PortalLinksEditor kind="delivery" projectId={projectId} links={s.links} phases={phaseOptions} notify={notify} onChange={setLinks} />
 
+            <PortalLinksEditor kind="platform" projectId={projectId} links={s.links} phases={phaseOptions} notify={notify} onChange={setLinks} />
+
             <SupplierQuotesEditor
               projectId={projectId}
               quotes={s.supplierQuotes}

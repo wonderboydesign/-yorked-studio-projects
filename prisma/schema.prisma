@@ -122,6 +122,8 @@ model PortalLink {
   phase     String?
   // Carpeta opcional de una entrega (Reels, Posts, Stories…) para filtrar el historial
   folder    String?
+  // Si el cliente la ve en su portal (ligas de plataformas pueden ser solo internas)
+  visible   Boolean   @default(true)
   date      DateTime?
   createdAt DateTime  @default(now())
 
