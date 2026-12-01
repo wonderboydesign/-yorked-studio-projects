@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { platformName } from "@/lib/platforms";
 import PortalUpdates, { PortalUpdate } from "./PortalUpdates";
 import MaterialUpload from "./MaterialUpload";
 import RetainerFeed from "./RetainerFeed";
@@ -121,6 +122,8 @@ export default async function ClientPortal({
   const nextMeeting = upcoming[0];
   const deliveries = project.links.filter((l) => l.kind === "delivery");
   const brandFiles = project.links.filter((l) => l.kind === "brand");
+  // Ligas de las plataformas donde vive su contenido (solo las marcadas como visibles)
+  const platformLinks = project.links.filter((l) => l.kind === "platform" && l.visible && l.url);
   // Secciones que el estudio decidió ocultar y tipo de portal (retainer = "Lo nuevo")
   const hidden = new Set(project.portalHidden);
   const retainer = project.portalMode === "retainer";
@@ -136,6 +139,7 @@ export default async function ClientPortal({
     meetings.length > 0 && show("reuniones") && "reuniones",
     deliveries.length > 0 && show("entregas") && "entregas",
     project.materialEnabled && "material",
+    platformLinks.length > 0 && show("plataformas") && "plataformas",
     project.supplierQuotes.length > 0 && show("cotizaciones") && "cotizaciones",
     payments.length > 0 && show("pagos") && "pagos",
     show("facturacion") && "facturacion",
@@ -148,6 +152,7 @@ export default async function ClientPortal({
     reuniones: "Reuniones",
     entregas: retainer ? "Lo nuevo" : "Entregas",
     material: "Tu material",
+    plataformas: "Tus plataformas",
     cotizaciones: "Cotizaciones",
     pagos: "Pagos",
     facturacion: "Facturas y recibos",
@@ -213,6 +218,7 @@ export default async function ClientPortal({
     ...(brief && show("brief") ? [{ id: `brief-${brief.id}`, text: "Tu brief está listo para llenar", section: "brief", dateIso: brief.createdAt.toISOString() }] : []),
     ...(show("entregas") ? deliveries.map((d) => ({ id: `d-${d.id}`, text: `${retainer ? "Nuevo contenido" : "Nueva entrega"}: ${d.title}`, section: "entregas", dateIso: d.createdAt.toISOString() })) : []),
     ...(show("reuniones") ? meetings.map((m) => ({ id: `m-${m.id}`, text: `Nueva reunión: ${m.title}`, section: "reuniones", dateIso: m.createdAt.toISOString() })) : []),
+    ...(show("plataformas") ? platformLinks.map((l) => ({ id: `p-${l.id}`, text: `Nueva liga: ${l.title}`, section: "plataformas", dateIso: l.createdAt.toISOString() })) : []),
     ...(show("marca") ? brandFiles.map((f) => ({ id: `b-${f.id}`, text: `Nuevo archivo de tu marca: ${f.title}`, section: "marca", dateIso: f.createdAt.toISOString() })) : []),
     ...(show("cotizaciones") ? project.supplierQuotes.map((q) => ({ id: `q-${q.id}`, text: `Nueva cotización: ${q.title}`, section: "cotizaciones", dateIso: q.createdAt.toISOString() })) : []),
     ...(show("facturacion")
@@ -500,6 +506,25 @@ export default async function ClientPortal({
                 .filter((d) => d.kind === "client_material")
                 .map((d) => ({ id: d.id, name: d.name, url: d.url, size: d.size, createdAt: d.createdAt.toISOString() }))}
             />
+          </section>
+        )}
+
+        {/* Tus plataformas: dónde vive su contenido */}
+        {platformLinks.length > 0 && show("plataformas") && (
+          <section id="plataformas" className="pb-24">
+            <SectionHead n={num("plataformas")} title="Tus plataformas" tagline="Todos los lugares donde vive tu contenido, en un solo lugar." />
+            <div className="mt-14 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {platformLinks.map((l) => (
+                <a key={l.id} href={l.url} target="_blank" rel="noreferrer noopener" className="group flex min-h-[170px] flex-col rounded-[22px] border border-black/10 p-5 hover:bg-black/[0.03]">
+                  <span className="eyebrow">{platformName(l.url)}</span>
+                  <p className="mt-4 text-[24px] font-medium leading-tight tracking-[-0.02em]">{l.title}</p>
+                  {l.note && <p className="mt-2 text-[13px] text-black/60">{l.note}</p>}
+                  <span className="pill-dark no-plus mt-auto w-fit">
+                    Abrir <span aria-hidden>↗</span>
+                  </span>
+                </a>
+              ))}
+            </div>
           </section>
         )}
 

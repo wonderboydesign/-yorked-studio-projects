@@ -11,6 +11,7 @@ export const PORTAL_SECTIONS: { id: string; label: string; hint: string }[] = [
   { id: "cotizaciones", label: "Cotizaciones de proveedores", hint: "Producción e impresión" },
   { id: "pagos", label: "Pagos", hint: "Anticipo, finiquito y datos de transferencia" },
   { id: "facturacion", label: "Facturas y recibos", hint: "Constancia fiscal y facturas" },
+  { id: "plataformas", label: "Ligas de plataformas", hint: "Dónde vive su contenido (Drive, Instagram…)" },
   { id: "marca", label: "Tu marca", hint: "Descargables de la marca" },
 ];
 

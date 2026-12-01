@@ -5,7 +5,7 @@ import { uploadFile } from "@/lib/upload";
 import { Button } from "../branding/ui";
 
 type Notify = (message: string, tone?: "ok" | "error") => void;
-export type LinkKind = "delivery" | "meeting" | "brand";
+export type LinkKind = "delivery" | "meeting" | "brand" | "platform";
 
 export interface PortalLinkRow {
   id: string;
@@ -16,6 +16,7 @@ export interface PortalLinkRow {
   note: string | null;
   phase: string | null;
   folder: string | null;
+  visible: boolean;
   date: string | null;
   createdAt: string;
 }
@@ -37,6 +38,14 @@ const COPY: Record<LinkKind, { title: string; hint: string; namePh: string; urlP
     add: "Agregar entrega",
     upload: "Subir PDF",
     empty: "Aún no hay entregas.",
+  },
+  platform: {
+    title: "Ligas de plataformas",
+    hint: "Si el cliente tiene su contenido en distintas plataformas (Drive, Dropbox, Instagram, TikTok, YouTube…), pega aquí cada liga con un nombre. Con la casilla decides si la ve en su portal o es solo interna.",
+    namePh: "Calendario de contenido en Drive",
+    urlPh: "https://drive.google.com/… o https://www.instagram.com/…",
+    add: "Agregar liga",
+    empty: "Aún no hay ligas de plataformas.",
   },
   brand: {
     title: "Descargables de marca",
@@ -82,6 +91,7 @@ export default function PortalLinksEditor({
   const [date, setDate] = useState("");
   const [phase, setPhase] = useState("");
   const [folder, setFolder] = useState("");
+  const [visible, setVisible] = useState(true);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   // Si hay algo en edición, el formulario guarda cambios en lugar de agregar
@@ -96,6 +106,7 @@ export default function PortalLinksEditor({
     setDate("");
     setPhase("");
     setFolder("");
+    setVisible(true);
     setNote("");
   }
 
@@ -106,6 +117,7 @@ export default function PortalLinksEditor({
     setNote(l.note ?? "");
     setPhase(l.phase ?? "");
     setFolder(l.folder ?? "");
+    setVisible(l.visible !== false);
     setDate(toLocalInput(l.date));
     setTimeout(() => form.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 50);
   }
@@ -121,6 +133,7 @@ export default function PortalLinksEditor({
       note,
       ...(extra ? { pathname: extra.pathname } : newUrl !== editing.url ? { pathname: "" } : {}),
       ...(kind === "delivery" ? { phase, folder } : {}),
+      ...(kind === "platform" ? { visible } : {}),
       ...(kind === "meeting" && date ? { date: new Date(date).toISOString() } : {}),
     };
     const res = await fetch(`/api/links/${editing.id}`, {
@@ -149,6 +162,7 @@ export default function PortalLinksEditor({
         note,
         phase: kind === "delivery" ? phase : undefined,
         folder: kind === "delivery" && folder.trim() ? folder.trim() : undefined,
+        visible: kind === "platform" ? visible : undefined,
         date: kind === "meeting" && date ? new Date(date).toISOString() : kind === "delivery" ? new Date().toISOString() : undefined,
       }),
     });
@@ -241,6 +255,7 @@ export default function PortalLinksEditor({
                     {kind === "delivery" && (l.folder ? `${l.folder} · ` : "") + (l.phase ? `Fase ${l.phase} · ` : "") + new Date(l.createdAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" })}
                     {kind !== "meeting" && (l.pathname ? " · archivo" : l.url ? " · link" : " · sin link")}
                     {l.note && ` · ${l.note}`}
+                    {kind === "platform" && !l.visible && " · solo interna"}
                   </p>
                 </div>
                 <button onClick={() => startEdit(l)} className="text-xs text-muted hover:text-ink shrink-0">
@@ -296,7 +311,13 @@ export default function PortalLinksEditor({
           </>
         )}
         <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={copy.urlPh} className="field w-full rounded-lg px-2.5 py-1.5 text-sm" aria-label="Liga" />
-        {kind !== "brand" && (
+        {kind === "platform" && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} />
+            Mostrar esta liga en el portal del cliente
+          </label>
+        )}
+        {kind !== "brand" && kind !== "platform" && (
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Nota para el cliente (opcional)" className="field w-full rounded-lg px-2.5 py-1.5 text-sm" />
         )}
         <div className="flex flex-wrap justify-end gap-2">
