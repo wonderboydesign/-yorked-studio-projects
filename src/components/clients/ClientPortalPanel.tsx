@@ -8,6 +8,7 @@ import { formatMoney } from "@/lib/quotes";
 import { Button } from "../branding/ui";
 import PortalLinksEditor, { PortalLinkRow } from "./PortalLinksEditor";
 import PhaseBuilder from "./PhaseBuilder";
+import RescheduleBox from "./RescheduleBox";
 import SupplierQuotesEditor from "./SupplierQuotesEditor";
 import BriefEditor from "./BriefEditor";
 import { SupplierQuoteRow } from "@/lib/supplierQuotes";
@@ -612,6 +613,19 @@ export default function ClientPortalPanel({
                     </li>
                   ))}
                 </ul>
+              )}
+              {s.progress.phases.length > 0 && (
+                <RescheduleBox
+                  projectId={projectId}
+                  phases={s.progress.phases}
+                  pendingPayments={s.payments.filter((p) => !p.paidAt && p.dueDate).length}
+                  manualEnd={s.estimatedEnd}
+                  notify={notify}
+                  onDone={() => {
+                    load();
+                    onDataChanged?.();
+                  }}
+                />
               )}
               {/* Ajuste manual (opcional): vacío = cálculo automático con las tareas */}
               <div className="rounded-2xl bg-ink/[0.04] p-3 space-y-2">
