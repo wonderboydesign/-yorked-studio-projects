@@ -37,6 +37,47 @@ export function nextWorkday(d: Date): Date {
   return x;
 }
 
+export function prevWorkday(d: Date): Date {
+  let x = d;
+  while (!isWorkday(x)) x = addDays(x, -1);
+  return x;
+}
+
+// Días hábiles de a a b (negativo si b es antes que a)
+export function workdaysBetween(a: Date, b: Date): number {
+  let n = 0;
+  if (b.getTime() >= a.getTime()) {
+    let d = nextWorkday(a);
+    const target = nextWorkday(b);
+    while (d.getTime() < target.getTime()) {
+      d = nextWorkday(addDays(d, 1));
+      n++;
+    }
+  } else {
+    let d = prevWorkday(a);
+    const target = prevWorkday(b);
+    while (d.getTime() > target.getTime()) {
+      d = prevWorkday(addDays(d, -1));
+      n--;
+    }
+  }
+  return n;
+}
+
+// Mueve una fecha n días hábiles (n puede ser negativo)
+export function addWorkdays(d: Date, n: number): Date {
+  let x = n >= 0 ? nextWorkday(d) : prevWorkday(d);
+  for (let i = 0; i < Math.abs(n); i++) x = n > 0 ? nextWorkday(addDays(x, 1)) : prevWorkday(addDays(x, -1));
+  return x;
+}
+
+// Recalendarizar: mueve una fase n días hábiles conservando su duración
+export function shiftRange(start: Date, end: Date, n: number): { start: Date; end: Date } {
+  const s = addWorkdays(start, n);
+  const e = addWorkdays(prevWorkday(end), n);
+  return { start: s, end: e.getTime() < s.getTime() ? s : e };
+}
+
 export interface PlannedPhase {
   phase: QuotePhase;
   weeks: number;
