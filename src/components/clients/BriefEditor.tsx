@@ -142,6 +142,19 @@ export default function BriefEditor({ projectId, notify }: { projectId: string; 
           >
             Copiar respuestas
           </button>
+          <a
+            href={`/brief/${projectId}`}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(e) => {
+              if (done === 0) return e.preventDefault();
+              patch({ reviewed: true });
+            }}
+            aria-disabled={done === 0}
+            className={`rounded-full bg-button px-3 py-1.5 hover:bg-button-hover ${done === 0 ? "pointer-events-none opacity-50" : ""}`}
+          >
+            Descargar PDF
+          </a>
           <button onClick={toBranding} disabled={done === 0} className="rounded-full bg-button px-3 py-1.5 hover:bg-button-hover disabled:opacity-50">
             Pasar al Brief de Branding
           </button>
