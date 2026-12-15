@@ -177,6 +177,8 @@ model Payment {
   withIva   Boolean   @default(false)
   // Forma de pago: "transfer" (datos bancarios) o "cash" (se acuerda por WhatsApp)
   method          String    @default("transfer")
+  // Cuenta para transferir: "main" (con IVA), "alt" (sin IVA) o vacío = según el IVA
+  bankAccount     String?
   methodChosenAt  DateTime?
   order     Int       @default(0)
   createdAt DateTime  @default(now())

@@ -8,7 +8,7 @@ import CopyRows from "@/components/CopyRows";
 import { AUTH_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 import { getStudio } from "@/lib/quotesServer";
 import { accentInk, clientAmount, isDarkColor, readableDark } from "@/lib/portal";
-import { instagramUrl, QuoteContent, StudioWork, fillNote, formatMoney, formatMonthYear, whatsappLink, worksForQuote } from "@/lib/quotes";
+import { bankFor, bankRows, instagramUrl, QuoteContent, StudioWork, fillNote, formatMoney, formatMonthYear, whatsappLink, worksForQuote } from "@/lib/quotes";
 import ApproveForm from "./ApproveForm";
 import ReceiptUpload from "./ReceiptUpload";
 import InvoiceChoice from "./InvoiceChoice";
@@ -28,6 +28,7 @@ export async function generateMetadata({ params }: { params: { token: string } }
   const c = quote?.content as QuoteContent | undefined;
   return {
     title: c ? `Propuesta ${c.service} — ${c.brandName} | Wonder Boy®` : "Propuesta | Wonder Boy®",
+    description: "Branding con criterio. Estudio de branding y diseño de identidad visual en Querétaro.",
     robots: { index: false, follow: false },
   };
 }
@@ -528,14 +529,8 @@ function BankDetails({
   percent: number;
   withIva: boolean | null;
 }) {
-  const b = studio.bank;
-  const rows = [
-    ["Banco", b.bankName],
-    ["Titular", b.holder],
-    ["Cuenta", b.account],
-    ["CLABE", b.clabe],
-    ...(b.showCard && b.card ? [["Tarjeta", b.card]] : []),
-  ].filter(([, v]) => v);
+  // Con IVA (o sin elegir todavía): la cuenta principal; sin factura: la segunda, si ya está configurada
+  const rows = bankRows(bankFor(studio, null, withIva !== false));
   if (rows.length <= 1) return null;
   return (
     <div className="rounded-[22px] bg-[#f1efe9] p-6 text-[#121210]">

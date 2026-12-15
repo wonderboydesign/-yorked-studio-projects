@@ -40,6 +40,7 @@ export interface PaymentRow {
   withIva: boolean;
   method: string;
   methodChosenAt: string | null;
+  bankAccount: string | null;
   order: number;
 }
 

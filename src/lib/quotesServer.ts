@@ -14,6 +14,7 @@ export async function getStudio(): Promise<StudioData> {
     ...DEFAULT_STUDIO,
     ...data,
     bank: { ...DEFAULT_STUDIO.bank, ...(data.bank ?? {}) },
+    bankAlt: { ...DEFAULT_STUDIO.bankAlt, ...(data.bankAlt ?? {}) },
     works: normalizeWorks(data.works ?? DEFAULT_STUDIO.works),
   };
 }

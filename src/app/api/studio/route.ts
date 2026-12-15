@@ -18,6 +18,7 @@ export async function PATCH(request: NextRequest) {
     ...current,
     ...body,
     bank: { ...current.bank, ...(body.bank ?? {}) },
+    bankAlt: { ...current.bankAlt, ...(body.bankAlt ?? {}) },
     works: body.works !== undefined ? normalizeWorks(body.works) : current.works,
   };
   const stored = JSON.parse(JSON.stringify(next));

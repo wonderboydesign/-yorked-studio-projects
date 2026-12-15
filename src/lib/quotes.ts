@@ -124,6 +124,15 @@ export interface QuoteContent {
   workIds?: string[];
 }
 
+export interface BankData {
+  bankName: string;
+  holder: string;
+  account: string;
+  clabe: string;
+  card: string;
+  showCard: boolean;
+}
+
 export interface StudioData {
   studioName: string;
   brandMark: string;
@@ -134,14 +143,10 @@ export interface StudioData {
   instagram: string[];
   portfolioUrl: string;
   yearsOfPractice: number;
-  bank: {
-    bankName: string;
-    holder: string;
-    account: string;
-    clabe: string;
-    card: string;
-    showCard: boolean;
-  };
+  // Cuenta principal (la que se usa con IVA / con factura)
+  bank: BankData;
+  // Segunda cuenta opcional para pagos sin IVA (sin factura). Vacía = se usa siempre la principal.
+  bankAlt: BankData;
   // Tabulador base que Claude usa para sugerir alcance y precio
   pricing: string;
   works: StudioWork[];
@@ -176,6 +181,7 @@ export const DEFAULT_STUDIO: StudioData = {
   portfolioUrl: "https://wonderboy.mx/#design",
   yearsOfPractice: 10,
   bank: { bankName: "BBVA", holder: "", account: "", clabe: "", card: "", showCard: false },
+  bankAlt: { bankName: "", holder: "", account: "", clabe: "", card: "", showCard: false },
   pricing: `Paquetes (MXN, sin IVA):
 - Opción A — Logotipo Esencial (Fase 01 + 02, 3–4 semanas): $23,000. Investigación y briefing, logotipo y versiones, paleta y tipografía, mini guía de 4 páginas, archivos vectoriales. 1 ruta visual · 2 rondas de ajuste.
 - Opción B — Identidad de Marca (Fase 01 + 02 + 03 + 04, 5–7 semanas): $25,000 a $36,000 según aplicaciones. Todo lo de A + gramática visual, aplicaciones principales (empaque o vasos, tarjeta, firma), social media kit en Canva, brandbook y brand portal. 2 rutas visuales · 2 rondas.
@@ -398,4 +404,30 @@ export function slugify(text: string) {
 export function worksForQuote(works: StudioWork[], workIds?: string[]) {
   const picked = workIds?.length ? works.filter((w) => workIds.includes(w.id)) : [];
   return picked.length > 0 ? picked : works;
+}
+
+// ¿La segunda cuenta (sin IVA) ya tiene datos?
+export function hasAltBank(studio: Pick<StudioData, "bankAlt">) {
+  return !!(studio.bankAlt?.clabe?.trim() || studio.bankAlt?.account?.trim());
+}
+
+// Qué cuenta mostrar para un pago: "main" (con IVA), "alt" (sin IVA) o, sin elegir
+// (null), según el IVA: con IVA la principal; sin IVA la segunda si ya está
+// configurada y, si no, la principal.
+export function bankFor(studio: Pick<StudioData, "bank" | "bankAlt">, choice: string | null | undefined, withIva: boolean): BankData {
+  const alt = hasAltBank(studio);
+  if (choice === "main") return studio.bank;
+  if (choice === "alt") return alt ? studio.bankAlt : studio.bank;
+  return withIva || !alt ? studio.bank : studio.bankAlt;
+}
+
+// Filas de datos de transferencia para mostrar y copiar
+export function bankRows(b: BankData): [string, string][] {
+  return ([
+    ["Banco", b.bankName],
+    ["Titular", b.holder],
+    ["Cuenta", b.account],
+    ["CLABE", b.clabe],
+    ...(b.showCard && b.card ? [["Tarjeta", b.card]] : []),
+  ] as [string, string][]).filter(([, v]) => v);
 }

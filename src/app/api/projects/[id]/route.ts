@@ -16,10 +16,17 @@ export async function PATCH(
   if (body.notes !== undefined) data.notes = body.notes;
   if (body.archived !== undefined) data.archived = body.archived;
 
+  const before = typeof data.name === "string" ? await prisma.project.findUnique({ where: { id: params.id }, select: { name: true } }) : null;
   const project = await prisma.project.update({
     where: { id: params.id },
     data,
   });
+
+  // Si el nombre de la tarjeta del cliente (Clientes) era el mismo que tenía el
+  // proyecto, se actualiza también para que sigan iguales
+  if (before && typeof data.name === "string" && before.name !== data.name) {
+    await prisma.prospect.updateMany({ where: { projectId: params.id, brandName: before.name }, data: { brandName: data.name } });
+  }
 
   return NextResponse.json(project);
 }
