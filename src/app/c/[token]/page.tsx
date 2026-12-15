@@ -52,8 +52,6 @@ export async function generateMetadata({ params }: { params: { token: string } }
   const project = await prisma.project.findFirst({ where: { portalToken: params.token }, select: { name: true } });
   return {
     title: project ? `${project.name} — Portal del proyecto | Wonder Boy®` : "Portal del proyecto | Wonder Boy®",
-    // Texto que sale en la vista previa al compartir la liga (WhatsApp, etc.)
-    description: "Branding con criterio. Estudio de branding y diseño de identidad visual en Querétaro.",
     robots: { index: false, follow: false },
   };
 }

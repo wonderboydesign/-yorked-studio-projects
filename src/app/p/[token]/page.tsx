@@ -28,7 +28,6 @@ export async function generateMetadata({ params }: { params: { token: string } }
   const c = quote?.content as QuoteContent | undefined;
   return {
     title: c ? `Propuesta ${c.service} — ${c.brandName} | Wonder Boy®` : "Propuesta | Wonder Boy®",
-    description: "Branding con criterio. Estudio de branding y diseño de identidad visual en Querétaro.",
     robots: { index: false, follow: false },
   };
 }
