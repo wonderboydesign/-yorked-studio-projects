@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import localFont from "next/font/local";
 import { prisma } from "@/lib/prisma";
 import { getStudio } from "@/lib/quotesServer";
-import { QuoteContent } from "@/lib/quotes";
+import { QuoteContent, bankFor, bankRows } from "@/lib/quotes";
 import { isDarkColor } from "@/lib/portal";
 import { projectQuote } from "@/lib/portalServer";
 import { cleanItems, cleanOptionsDoc, cleanQuoteDoc, downloadUrl, showsOriginal } from "@/lib/supplierQuotes";
@@ -36,8 +36,8 @@ export default async function SupplierDocument({ params }: { params: { token: st
   const date = longDate(q.createdAt);
   const forName = (project.client || project.name).toUpperCase();
 
-  const b = studio.bank;
-  const bankRows = ([["Banco", b.bankName], ["Titular", b.holder], ["Cuenta", b.account], ["CLABE", b.clabe], ...(b.showCard && b.card ? [["Tarjeta", b.card]] : [])] as [string, string][]).filter(([, v]) => v);
+  // Con IVA: la cuenta principal; sin IVA: la segunda, si ya está configurada
+  const bankRowsList = bankRows(bankFor(studio, null, q.withIva));
 
   const isOptions = q.kind === "options";
   // Si el estudio eligió mostrar su archivo tal cual, se muestra ese
@@ -79,7 +79,7 @@ export default async function SupplierDocument({ params }: { params: { token: st
         ) : isOptions ? (
           <OptionsDocView title={q.title} date={date} doc={optionsDoc} />
         ) : (
-          <QuoteDocView title={q.title} date={date} doc={quoteDoc} items={cleanItems(q.items)} withIva={q.withIva} bankRows={bankRows} />
+          <QuoteDocView title={q.title} date={date} doc={quoteDoc} items={cleanItems(q.items)} withIva={q.withIva} bankRows={bankRowsList} />
         )}
       </div>
     </div>

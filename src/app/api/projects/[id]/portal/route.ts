@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { redistribute } from "@/lib/portal";
 import { PORTAL_SECTION_IDS } from "@/lib/portalSections";
+import { getStudio } from "@/lib/quotesServer";
+import { hasAltBank } from "@/lib/quotes";
 import { DOCUMENT_SELECT, isBlobUrl, LINK_SELECT, PAYMENT_SELECT, ensurePayments, newPortalToken, projectProgress, projectQuote } from "@/lib/portalServer";
 
 async function state(projectId: string) {
@@ -18,13 +20,14 @@ async function state(projectId: string) {
     select: { id: true, name: true, portalToken: true, portalViewedAt: true, priceTotal: true, logoUrl: true, showName: true, materialEnabled: true, materialLink: true, portalMode: true, portalHidden: true, progressOverride: true, creditBalance: true, creditNote: true, creditVisible: true, wantsInvoice: true, invoiceChosenAt: true, estimatedEnd: true },
   });
   if (!project) return null;
-  const [payments, progress, quote, documents, links, supplierQuotes] = await Promise.all([
+  const [payments, progress, quote, documents, links, supplierQuotes, studio] = await Promise.all([
     prisma.payment.findMany({ where: { projectId }, select: PAYMENT_SELECT, orderBy: [{ order: "asc" }, { createdAt: "asc" }] }),
     projectProgress(projectId),
     projectQuote(projectId),
     prisma.projectDocument.findMany({ where: { projectId }, select: DOCUMENT_SELECT, orderBy: { createdAt: "desc" } }),
     prisma.portalLink.findMany({ where: { projectId }, select: LINK_SELECT, orderBy: [{ date: "desc" }, { createdAt: "desc" }] }),
     prisma.supplierQuote.findMany({ where: { projectId }, orderBy: { createdAt: "desc" } }),
+    getStudio(),
   ]);
   return {
     ...project,
@@ -33,6 +36,8 @@ async function state(projectId: string) {
     documents,
     links,
     supplierQuotes,
+    // ¿Ya hay una segunda cuenta (sin IVA) para elegir en cada pago?
+    bankAltConfigured: hasAltBank(studio),
     hasApprovedQuote: quote?.status === "approved",
     // La propuesta que el cliente puede abrir (no los borradores)
     quoteToken: quote && quote.status !== "draft" ? quote.token : null,

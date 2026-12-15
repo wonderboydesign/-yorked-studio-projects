@@ -47,6 +47,7 @@ export default function StudioSettingsPanel({ notify, onClose }: { notify: Notif
   const field = "field w-full rounded-xl px-3 py-2 text-sm";
   const set = (patch: Partial<StudioData>) => setData((d) => (d ? { ...d, ...patch } : d));
   const setBank = (patch: Partial<StudioData["bank"]>) => setData((d) => (d ? { ...d, bank: { ...d.bank, ...patch } } : d));
+  const setBankAlt = (patch: Partial<StudioData["bankAlt"]>) => setData((d) => (d ? { ...d, bankAlt: { ...d.bankAlt, ...patch } } : d));
 
   return (
     <div className="fixed inset-0 z-50 bg-black/20 backdrop-blur-[2px] flex items-center justify-center p-4" onClick={onClose}>
@@ -65,9 +66,9 @@ export default function StudioSettingsPanel({ notify, onClose }: { notify: Notif
         ) : (
           <div className="flex-1 overflow-y-auto px-8 pb-6 space-y-8">
             <section className="space-y-3">
-              <h3 className="text-base">Datos para el anticipo</h3>
+              <h3 className="text-base">Cuenta principal (con IVA)</h3>
               <p className="text-xs text-muted">
-                Se muestran en la propuesta solo después de que el cliente la aprueba, junto con el monto del anticipo.
+                Es la cuenta de siempre: se muestra cuando el pago lleva IVA (con factura). Aparece en la propuesta después de que el cliente la aprueba, junto con el monto del anticipo.
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
                 <L label="Banco"><input value={data.bank.bankName} onChange={(e) => setBank({ bankName: e.target.value })} className={field} /></L>
@@ -78,6 +79,24 @@ export default function StudioSettingsPanel({ notify, onClose }: { notify: Notif
                 <label className="flex items-center gap-2 text-sm self-end pb-2">
                   <input type="checkbox" checked={data.bank.showCard} onChange={(e) => setBank({ showCard: e.target.checked })} />
                   Mostrar la tarjeta en la propuesta
+                </label>
+              </div>
+            </section>
+
+            <section className="space-y-3">
+              <h3 className="text-base">Cuenta sin IVA (opcional)</h3>
+              <p className="text-xs text-muted">
+                Una segunda cuenta para cuando el cliente paga sin IVA (sin factura). Se muestra en su portal y en la propuesta en lugar de la principal. Si la dejas vacía, siempre se usa la cuenta principal.
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <L label="Banco"><input value={data.bankAlt.bankName} onChange={(e) => setBankAlt({ bankName: e.target.value })} className={field} /></L>
+                <L label="Titular"><input value={data.bankAlt.holder} onChange={(e) => setBankAlt({ holder: e.target.value })} className={field} /></L>
+                <L label="Cuenta"><input value={data.bankAlt.account} onChange={(e) => setBankAlt({ account: e.target.value })} className={field} /></L>
+                <L label="CLABE"><input value={data.bankAlt.clabe} onChange={(e) => setBankAlt({ clabe: e.target.value })} className={field} /></L>
+                <L label="Número de tarjeta (opcional)"><input value={data.bankAlt.card} onChange={(e) => setBankAlt({ card: e.target.value })} className={field} /></L>
+                <label className="flex items-center gap-2 text-sm self-end pb-2">
+                  <input type="checkbox" checked={data.bankAlt.showCard} onChange={(e) => setBankAlt({ showCard: e.target.checked })} />
+                  Mostrar la tarjeta
                 </label>
               </div>
             </section>

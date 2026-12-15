@@ -48,7 +48,7 @@ export async function ensurePayments(projectId: string) {
   return rows.length;
 }
 
-export const PAYMENT_SELECT = { id: true, label: true, amount: true, dueDate: true, paidAt: true, withIva: true, method: true, methodChosenAt: true, order: true } as const;
+export const PAYMENT_SELECT = { id: true, label: true, amount: true, dueDate: true, paidAt: true, withIva: true, method: true, methodChosenAt: true, bankAccount: true, order: true } as const;
 
 const day = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T00:00:00Z`) : null);
 
@@ -64,6 +64,8 @@ export function paymentFields(body: Record<string, unknown>) {
   if (body.paidAt !== undefined) data.paidAt = day(body.paidAt);
   if (typeof body.withIva === "boolean") data.withIva = body.withIva;
   if (body.method === "transfer" || body.method === "cash") data.method = body.method;
+  if (body.bankAccount === "main" || body.bankAccount === "alt") data.bankAccount = body.bankAccount;
+  else if (body.bankAccount === null || body.bankAccount === "") data.bankAccount = null;
   return data;
 }
 

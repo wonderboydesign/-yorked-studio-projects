@@ -15,7 +15,7 @@ import { prisma } from "@/lib/prisma";
 import CopyRows from "@/components/CopyRows";
 import { AUTH_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 import { getStudio } from "@/lib/quotesServer";
-import { QuoteContent, formatMoney, instagramUrl, whatsappLink } from "@/lib/quotes";
+import { BankData, QuoteContent, bankFor, bankRows, formatMoney, instagramUrl, whatsappLink } from "@/lib/quotes";
 import { PortalPhase, clientAmount, computeProgress, accentInk, isDarkColor, readableDark } from "@/lib/portal";
 import { projectQuote } from "@/lib/portalServer";
 import { localTodayUTC } from "@/lib/portalDates";
@@ -52,6 +52,8 @@ export async function generateMetadata({ params }: { params: { token: string } }
   const project = await prisma.project.findFirst({ where: { portalToken: params.token }, select: { name: true } });
   return {
     title: project ? `${project.name} — Portal del proyecto | Wonder Boy®` : "Portal del proyecto | Wonder Boy®",
+    // Texto que sale en la vista previa al compartir la liga (WhatsApp, etc.)
+    description: "Branding con criterio. Estudio de branding y diseño de identidad visual en Querétaro.",
     robots: { index: false, follow: false },
   };
 }
@@ -96,8 +98,13 @@ export default async function ClientPortal({
   };
   const accent = c?.accent ?? project.color;
   const dark = readableDark(c?.dark ?? "#121210");
-  const line1 = c?.brandLine1 || project.name;
-  const line2 = c?.brandLine1 ? c.brandLine2 : "";
+  // El título del portal es el nombre del proyecto: al renombrarlo se actualiza solo.
+  // Estilo de siempre: la última palabra va en el color de acento y con punto; si es
+  // una sola palabra, el punto final va en acento.
+  const nameWords = project.name.trim().split(/\s+/).filter(Boolean);
+  const oneWord = nameWords.length <= 1;
+  const line1 = oneWord ? project.name.trim() : nameWords.slice(0, -1).join(" ");
+  const line2 = oneWord ? "" : `${nameWords[nameWords.length - 1]}.`;
 
   // El cliente solo ve lo que paga: con IVA ya sumado si el proyecto lo lleva
   // (project.withIva es el IVA general de antes, como respaldo)
@@ -313,6 +320,7 @@ export default async function ClientPortal({
               />
               <h1 className={project.showName ? "mt-8 text-[clamp(15px,1.7vw,22px)] font-medium leading-tight tracking-[-0.02em]" : "sr-only"}>
                 {line1}
+                {oneWord && <span style={{ color: "var(--accent-ink)" }}>.</span>}
                 {line2 && (
                   <>
                     {" "}
@@ -324,6 +332,7 @@ export default async function ClientPortal({
           ) : (
             <h1 className="pt-hero-title mt-6 text-[clamp(64px,13vw,196px)] font-medium leading-[0.86] tracking-[-0.055em]">
               {line1}
+              {oneWord && <span style={{ color: "var(--accent-ink)" }}>.</span>}
               {line2 && (
                 <>
                   <br />
@@ -694,7 +703,7 @@ export default async function ClientPortal({
                     </p>
                   </div>
                 ) : (
-                  <BankDetails studio={studio} label={next?.label} amount={next?.amount} withIva={next?.iva} />
+                  <BankDetails bank={bankFor(studio, next?.bankAccount, !!next?.iva)} label={next?.label} amount={next?.amount} withIva={next?.iva} />
                 )}
                 {next && (
                   <a href={next.method === "cash" ? waCash : waPaid} target="_blank" rel="noreferrer" className="pill-light w-full justify-center">
@@ -817,24 +826,17 @@ function PhaseRow({ phase: ph }: { phase: PortalPhase }) {
 }
 
 function BankDetails({
-  studio,
+  bank,
   label,
   amount,
   withIva,
 }: {
-  studio: Awaited<ReturnType<typeof getStudio>>;
+  bank: BankData;
   label?: string;
   amount?: number;
   withIva?: boolean;
 }) {
-  const b = studio.bank;
-  const rows = [
-    ["Banco", b.bankName],
-    ["Titular", b.holder],
-    ["Cuenta", b.account],
-    ["CLABE", b.clabe],
-    ...(b.showCard && b.card ? [["Tarjeta", b.card]] : []),
-  ].filter(([, v]) => v);
+  const rows = bankRows(bank);
   if (rows.length <= 1) return null;
   return (
     <div className="rounded-[22px] bg-[#f1efe9] p-6 text-[#121210]">

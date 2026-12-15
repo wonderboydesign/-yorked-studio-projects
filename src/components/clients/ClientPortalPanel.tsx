@@ -30,6 +30,7 @@ interface PortalState {
   priceTotal: number | null;
   logoUrl: string | null;
   showName: boolean;
+  bankAltConfigured: boolean;
   materialEnabled: boolean;
   materialLink: string | null;
   portalMode: string;
@@ -782,6 +783,11 @@ export default function ClientPortalPanel({
                   {formatMoney(paid)} de {formatMoney(total)} pagado
                 </span>
               </div>
+              {!s.bankAltConfigured && s.payments.length > 0 && (
+                <p className="text-xs text-muted">
+                  Solo tienes una cuenta para transferencias. Si quieres una segunda para pagos sin IVA, agrégala en Clientes → Datos del estudio → Cuenta sin IVA.
+                </p>
+              )}
               {s.wantsInvoice !== null && (
                 <p className="rounded-2xl bg-ink/[0.04] px-4 py-2.5 text-xs">
                   {s.wantsInvoice ? "🧾 El cliente pidió factura (se sumó el IVA a sus pagos pendientes)" : "El cliente eligió no requerir factura"}
@@ -848,6 +854,24 @@ export default function ClientPortalPanel({
                       >
                         {p.withIva ? `✓ IVA · cliente paga ${formatMoney(clientAmount(p.amount, true))}` : "+ IVA"}
                       </button>
+                      {!p.paidAt && p.method !== "cash" && s.bankAltConfigured && (
+                        <span className="inline-flex overflow-hidden rounded-full bg-button text-ink" title={p.bankAccount ? "Cuenta que ve el cliente para este pago" : "Cuenta automática: con IVA la principal, sin IVA la segunda"}>
+                          {(
+                            [
+                              ["main", "Cuenta con IVA"],
+                              ["alt", "Cuenta sin IVA"],
+                            ] as const
+                          ).map(([key, label]) => (
+                            <button
+                              key={key}
+                              onClick={() => patchPayment(p.id, { bankAccount: key })}
+                              className={`px-3 py-1 ${(p.bankAccount ?? (p.withIva ? "main" : "alt")) === key ? "bg-ink text-paper" : "hover:bg-button-hover"}`}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </span>
+                      )}
                       {!p.paidAt && (
                         <button
                           onClick={() => patchPayment(p.id, { method: p.method === "cash" ? "transfer" : "cash" })}
