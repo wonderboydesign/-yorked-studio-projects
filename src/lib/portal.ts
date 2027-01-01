@@ -1,5 +1,5 @@
 import { addDays } from "./date";
-import { QuoteContent } from "./quotes";
+import { QuoteContent, paymentSplit } from "./quotes";
 import { isWorkday } from "./schedule";
 
 // Portal del cliente: avance del proyecto a partir de sus tareas y pagos.
@@ -117,8 +117,9 @@ export function computeProgress(tasks: PortalTask[], today: Date): Progress {
   };
 }
 
-// Pagos iniciales a partir de la propuesta aprobada: anticipo al aprobar y
-// finiquito al terminar la última fase
+// Pagos iniciales a partir de la propuesta aprobada: anticipo al aprobar,
+// segundo pago si lo hay (sin fecha: se pone a mano en el panel, para no mandar
+// recordatorios antes de tiempo) y finiquito al terminar la última fase
 export function paymentsFromQuote(
   content: QuoteContent,
   optionKey: string | null,
@@ -128,10 +129,18 @@ export function paymentsFromQuote(
   const option =
     content.options.find((o) => o.key === optionKey) ?? content.options.find((o) => o.recommended) ?? content.options[0];
   if (!option) return [];
-  const adv = Math.min(100, Math.max(0, content.advancePercent ?? 50));
-  const advance = Math.round((option.price * adv) / 100);
-  const rows = [{ label: `Anticipo ${adv}%`, amount: advance, dueDate: approvedAt, order: 1 }];
-  if (adv < 100) rows.push({ label: `Finiquito ${100 - adv}%`, amount: option.price - advance, dueDate: lastEnd, order: 2 });
+  const split = paymentSplit(content);
+  const advance = Math.round((option.price * split.advance) / 100);
+  // Si no queda finiquito, el segundo pago absorbe el redondeo
+  const second = split.balance > 0 ? Math.round((option.price * split.second) / 100) : option.price - advance;
+  const rows: { label: string; amount: number; dueDate: Date | null; order: number }[] = [
+    { label: `Anticipo ${split.advance}%`, amount: advance, dueDate: approvedAt, order: 1 },
+  ];
+  if (split.second > 0) rows.push({ label: `Segundo pago ${split.second}%`, amount: second, dueDate: null, order: 2 });
+  if (split.balance > 0) {
+    const paid = advance + (split.second > 0 ? second : 0);
+    rows.push({ label: `Finiquito ${split.balance}%`, amount: option.price - paid, dueDate: lastEnd, order: rows.length + 1 });
+  }
   return rows;
 }
 

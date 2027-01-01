@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   DEFAULT_EXTRAS,
+  DEFAULT_SECOND_WHEN,
   QUOTE_STATUS_LABELS,
   Quote,
   QuoteContent,
@@ -10,6 +11,7 @@ import {
   QuoteStatus,
   StudioWork,
   formatMoney,
+  paymentTermsText,
 } from "@/lib/quotes";
 import { Button } from "../branding/ui";
 import { quoteUrl } from "./ProspectPanel";
@@ -500,6 +502,21 @@ export default function QuoteEditor({ quoteId, notify, onClose }: { quoteId: str
               <NumberRow label="Descuento %" value={content.earlyDiscount} onChange={(v) => update((c) => ({ ...c, earlyDiscount: v }))} />
               <NumberRow label="Anticipo %" value={content.advancePercent} onChange={(v) => update((c) => ({ ...c, advancePercent: Math.min(100, v) }))} />
             </div>
+            <div className="grid grid-cols-4 gap-2">
+              <NumberRow label="Segundo pago %" value={content.secondPercent ?? 0} onChange={(v) => update((c) => ({ ...c, secondPercent: Math.min(100, v) }))} />
+              <div className="col-span-3">
+                <Row label="Cuándo se cobra el segundo pago">
+                  <input
+                    value={content.secondWhen ?? ""}
+                    onChange={(e) => update((c) => ({ ...c, secondWhen: e.target.value }))}
+                    placeholder={DEFAULT_SECOND_WHEN}
+                    disabled={!content.secondPercent}
+                    className={`${field} disabled:opacity-50`}
+                  />
+                </Row>
+              </div>
+            </div>
+            <p className="text-xs text-muted">Queda así: {paymentTermsText(content)}. Con el segundo pago en 0 son solo dos pagos.</p>
             {content.notes.map((n, i) => (
               <div key={i} className="space-y-1">
                 <input
@@ -516,7 +533,7 @@ export default function QuoteEditor({ quoteId, notify, onClose }: { quoteId: str
               </div>
             ))}
             <p className="text-xs text-muted">
-              En las notas puedes usar {"{validDays}"}, {"{earlyDays}"}, {"{earlyDiscount}"}, {"{advancePercent}"} y {"{balancePercent}"}; se
+              En las notas puedes usar {"{validDays}"}, {"{earlyDays}"}, {"{earlyDiscount}"}, {"{advancePercent}"}, {"{secondPercent}"} y {"{balancePercent}"}; se
               llenan solos.
             </p>
           </Group>

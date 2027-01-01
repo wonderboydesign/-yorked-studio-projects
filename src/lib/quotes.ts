@@ -114,6 +114,9 @@ export interface QuoteContent {
   earlyDays: number;
   earlyDiscount: number; // %
   advancePercent: number; // anticipo, %
+  // Segundo pago opcional, %; 0 o vacío = solo anticipo y contraentrega
+  secondPercent?: number;
+  secondWhen?: string; // cuándo se cobra: "al presentar la identidad"
   weeks: string; // "6–7"
   phases: QuotePhase[];
   options: QuoteOption[];
@@ -356,14 +359,44 @@ export function defaultContent(brandName: string, category?: string | null): Quo
   };
 }
 
+export const DEFAULT_SECOND_WHEN = "al presentar la identidad";
+
+type PaymentTerms = Pick<QuoteContent, "advancePercent" | "secondPercent" | "secondWhen">;
+
+// Cómo se reparte el total: anticipo, segundo pago (opcional) y contraentrega.
+// Siempre suma 100: el segundo pago nunca pasa de lo que deja el anticipo.
+export function paymentSplit(c: PaymentTerms) {
+  const pct = (v: unknown, max: number) => Math.min(max, Math.max(0, Number(v) || 0));
+  const advance = pct(c.advancePercent ?? 50, 100);
+  const second = pct(c.secondPercent, 100 - advance);
+  // Sin colas de decimales: 100 - 33.3 - 33.3 = 33.4
+  const balance = Math.round((100 - advance - second) * 100) / 100;
+  return { advance, second, balance, when: c.secondWhen?.trim() || DEFAULT_SECOND_WHEN };
+}
+
+// "40% de anticipo para iniciar, 30% al presentar la identidad y 30% contraentrega"
+export function paymentTermsText(c: PaymentTerms) {
+  const { advance, second, balance, when } = paymentSplit(c);
+  if (second <= 0) return `${advance}% de anticipo para iniciar y ${balance}% contraentrega`;
+  if (balance <= 0) return `${advance}% de anticipo para iniciar y ${second}% ${when}`;
+  return `${advance}% de anticipo para iniciar, ${second}% ${when} y ${balance}% contraentrega`;
+}
+
+// Frase de la nota "Pagos" de la plantilla; con tres pagos se escribe completa
+const TERMS_TEMPLATE = "{advancePercent}% de anticipo para iniciar y {balancePercent}% contraentrega";
+
 // Sustituye {validDays}, {advancePercent}… en los textos de notas
 export function fillNote(text: string, c: QuoteContent) {
+  const split = paymentSplit(c);
   return text
+    .split(TERMS_TEMPLATE)
+    .join(paymentTermsText(c))
     .replace(/\{validDays\}/g, String(c.validDays))
     .replace(/\{earlyDays\}/g, String(c.earlyDays))
     .replace(/\{earlyDiscount\}/g, String(c.earlyDiscount))
-    .replace(/\{advancePercent\}/g, String(c.advancePercent))
-    .replace(/\{balancePercent\}/g, String(100 - c.advancePercent));
+    .replace(/\{advancePercent\}/g, String(split.advance))
+    .replace(/\{secondPercent\}/g, String(split.second))
+    .replace(/\{balancePercent\}/g, String(split.balance));
 }
 
 // $25,000 · con centavos solo cuando los hay: $3.20
