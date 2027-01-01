@@ -799,7 +799,7 @@ export default function ClientPortalPanel({
               {s.payments.length === 0 && (
                 <div className="rounded-2xl bg-ink/[0.04] p-4 text-sm flex flex-wrap items-center justify-between gap-3">
                   <span className="text-muted">Sin pagos todavía.</span>
-                  {s.hasApprovedQuote && <Button onClick={() => addPayment(true)}>Crear anticipo y finiquito desde la propuesta</Button>}
+                  {s.hasApprovedQuote && <Button onClick={() => addPayment(true)}>Crear los pagos desde la propuesta</Button>}
                 </div>
               )}
               <ul className="space-y-2">

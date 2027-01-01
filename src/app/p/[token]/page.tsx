@@ -8,7 +8,7 @@ import CopyRows from "@/components/CopyRows";
 import { AUTH_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 import { getStudio } from "@/lib/quotesServer";
 import { accentInk, clientAmount, isDarkColor, readableDark } from "@/lib/portal";
-import { bankFor, bankRows, instagramUrl, QuoteContent, StudioWork, fillNote, formatMoney, formatMonthYear, whatsappLink, worksForQuote } from "@/lib/quotes";
+import { bankFor, bankRows, instagramUrl, QuoteContent, StudioWork, fillNote, formatMoney, formatMonthYear, paymentSplit, paymentTermsText, whatsappLink, worksForQuote } from "@/lib/quotes";
 import ApproveForm from "./ApproveForm";
 import ReceiptUpload from "./ReceiptUpload";
 import InvoiceChoice from "./InvoiceChoice";
@@ -61,6 +61,7 @@ export default async function ProposalPage({
   }
 
   const c = quote.content as unknown as QuoteContent;
+  const split = paymentSplit(c);
   const studio = await getStudio();
   const approved = quote.status === "approved";
   const issued = new Date(c.issuedAt);
@@ -315,8 +316,7 @@ export default async function ProposalPage({
                   {formatMoney(chosen.price)} <span className="text-[18px] tracking-normal text-[#f1efe9]/60">MXN</span>
                 </p>
                 <p className="mt-3 max-w-xs text-[12px] text-[#f1efe9]/55">
-                  Más IVA en caso de requerir factura. {c.advancePercent}% de anticipo para iniciar y {100 - c.advancePercent}%
-                  contraentrega.
+                  Más IVA en caso de requerir factura. {paymentTermsText(c)}.
                 </p>
                 <a href="#aprobar" className="pill-light mt-auto w-fit !bg-[#f1efe9] pt-2.5 sm:mt-16">
                   {approved ? "Ver aprobación" : "Aprobar propuesta"} <span aria-hidden>→</span>
@@ -331,15 +331,23 @@ export default async function ProposalPage({
                     </li>
                   ))}
                 </ul>
-                <div className="mt-6 grid grid-cols-2 gap-2">
+                <div className={`mt-6 grid grid-cols-2 gap-2 ${split.second > 0 && split.balance > 0 ? "sm:grid-cols-3" : ""}`}>
                   <div className="rounded-2xl bg-[#f1efe9] p-4">
-                    <p className="text-[22px] font-medium">{formatMoney((chosen.price * c.advancePercent) / 100)}</p>
+                    <p className="text-[22px] font-medium">{formatMoney((chosen.price * split.advance) / 100)}</p>
                     <p className="text-[11px] text-black/55">Anticipo para iniciar</p>
                   </div>
-                  <div className="rounded-2xl bg-[#f1efe9] p-4">
-                    <p className="text-[22px] font-medium">{formatMoney((chosen.price * (100 - c.advancePercent)) / 100)}</p>
-                    <p className="text-[11px] text-black/55">Contraentrega</p>
-                  </div>
+                  {split.second > 0 && (
+                    <div className="rounded-2xl bg-[#f1efe9] p-4">
+                      <p className="text-[22px] font-medium">{formatMoney((chosen.price * split.second) / 100)}</p>
+                      <p className="text-[11px] text-black/55">{split.when.charAt(0).toUpperCase() + split.when.slice(1)}</p>
+                    </div>
+                  )}
+                  {(split.balance > 0 || split.second === 0) && (
+                    <div className={`rounded-2xl bg-[#f1efe9] p-4 ${split.second > 0 ? "col-span-2 sm:col-span-1" : ""}`}>
+                      <p className="text-[22px] font-medium">{formatMoney((chosen.price * split.balance) / 100)}</p>
+                      <p className="text-[11px] text-black/55">Contraentrega</p>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -453,8 +461,8 @@ export default async function ProposalPage({
               </div>
               <BankDetails
                 studio={studio}
-                amount={clientAmount((chosen.price * c.advancePercent) / 100, quote.wantsInvoice === true)}
-                percent={c.advancePercent}
+                amount={clientAmount((chosen.price * split.advance) / 100, quote.wantsInvoice === true)}
+                percent={split.advance}
                 withIva={quote.wantsInvoice}
               />
             </div>
