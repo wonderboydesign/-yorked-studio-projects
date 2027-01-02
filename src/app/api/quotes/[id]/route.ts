@@ -12,7 +12,13 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
   const body = await request.json();
   const data: Record<string, unknown> = {};
-  if (body.content && typeof body.content === "object" && !Array.isArray(body.content)) data.content = body.content;
+  if (body.content && typeof body.content === "object" && !Array.isArray(body.content)) {
+    // El descuento ganado al aprobar no se pisa con una copia vieja del editor
+    const current = await prisma.quote.findUnique({ where: { id: params.id }, select: { content: true } });
+    const { approvedDiscount: _ignored, ...rest } = body.content;
+    const saved = (current?.content as { approvedDiscount?: number } | null)?.approvedDiscount;
+    data.content = saved === undefined ? rest : { ...rest, approvedDiscount: saved };
+  }
   if (typeof body.status === "string" && STATUSES.includes(body.status)) {
     data.status = body.status;
     if (body.status === "sent") data.sentAt = new Date();

@@ -1,5 +1,5 @@
 import { addDays } from "./date";
-import { QuoteContent, paymentSplit } from "./quotes";
+import { QuoteContent, discounted, paymentSplit } from "./quotes";
 import { isWorkday } from "./schedule";
 
 // Portal del cliente: avance del proyecto a partir de sus tareas y pagos.
@@ -130,16 +130,18 @@ export function paymentsFromQuote(
     content.options.find((o) => o.key === optionKey) ?? content.options.find((o) => o.recommended) ?? content.options[0];
   if (!option) return [];
   const split = paymentSplit(content);
-  const advance = Math.round((option.price * split.advance) / 100);
+  // Precio final: con el descuento por confirmar pronto, si se lo ganó al aprobar
+  const price = discounted(option.price, content.approvedDiscount);
+  const advance = Math.round((price * split.advance) / 100);
   // Si no queda finiquito, el segundo pago absorbe el redondeo
-  const second = split.balance > 0 ? Math.round((option.price * split.second) / 100) : option.price - advance;
+  const second = split.balance > 0 ? Math.round((price * split.second) / 100) : price - advance;
   const rows: { label: string; amount: number; dueDate: Date | null; order: number }[] = [
     { label: `Anticipo ${split.advance}%`, amount: advance, dueDate: approvedAt, order: 1 },
   ];
   if (split.second > 0) rows.push({ label: `Segundo pago ${split.second}%`, amount: second, dueDate: null, order: 2 });
   if (split.balance > 0) {
     const paid = advance + (split.second > 0 ? second : 0);
-    rows.push({ label: `Finiquito ${split.balance}%`, amount: option.price - paid, dueDate: lastEnd, order: rows.length + 1 });
+    rows.push({ label: `Finiquito ${split.balance}%`, amount: price - paid, dueDate: lastEnd, order: rows.length + 1 });
   }
   return rows;
 }

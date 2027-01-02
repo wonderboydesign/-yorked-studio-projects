@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { QuoteContent, formatMoney } from "@/lib/quotes";
+import { QuoteContent, discounted, earlyDiscountAt, formatMoney } from "@/lib/quotes";
 import { notifyStudio } from "@/lib/notifications";
 
 // Público (sin sesión): el cliente aprueba la propuesta desde su liga
@@ -25,11 +25,15 @@ export async function POST(request: NextRequest, { params }: { params: { token: 
     return NextResponse.json({ error: "Elige una opción." }, { status: 400 });
   }
 
+  // El descuento se decide aquí, con la hora del servidor, y queda fijo
+  const approvedAt = new Date();
+  const approvedDiscount = earlyDiscountAt(content, approvedAt);
   await prisma.quote.update({
     where: { id: quote.id },
     data: {
       status: "approved",
-      approvedAt: new Date(),
+      approvedAt,
+      content: { ...content, approvedDiscount } as object,
       approvedOption: option,
       approvedName: name,
       approvedEmail: email || null,
@@ -40,7 +44,7 @@ export async function POST(request: NextRequest, { params }: { params: { token: 
   const chosen = content.options.find((o) => o.key === option);
   await notifyStudio({
     kind: "quote",
-    message: `✅ ${prospect.brandName} aprobó la propuesta${chosen ? ` (${chosen.name} · ${formatMoney(chosen.price)})` : ""}${name ? `, firmó ${name}` : ""}`,
+    message: `✅ ${prospect.brandName} aprobó la propuesta${chosen ? ` (${chosen.name} · ${formatMoney(discounted(chosen.price, approvedDiscount))}${approvedDiscount > 0 ? `, con ${approvedDiscount}% de descuento` : ""})` : ""}${name ? `, firmó ${name}` : ""}`,
     prospectId: prospect.id,
     projectId: prospect.projectId,
   });

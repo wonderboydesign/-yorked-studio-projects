@@ -113,6 +113,9 @@ export interface QuoteContent {
   validDays: number;
   earlyDays: number;
   earlyDiscount: number; // %
+  // % que se ganó el cliente por aprobar a tiempo; lo guarda el servidor al
+  // aprobar. Sin valor (aprobadas antes de este cambio) = precio completo
+  approvedDiscount?: number;
   advancePercent: number; // anticipo, %
   // Segundo pago opcional, %; 0 o vacío = solo anticipo y contraentrega
   secondPercent?: number;
@@ -358,6 +361,24 @@ export function defaultContent(brandName: string, category?: string | null): Quo
     notes: DEFAULT_NOTES.map((n) => ({ ...n })),
     visionPoints: [...DEFAULT_VISION_POINTS],
   };
+}
+
+const clampPct = (v: unknown) => Math.min(100, Math.max(0, Number(v) || 0));
+
+// Hasta cuándo aplica el descuento por confirmar pronto
+export function earlyDeadline(c: Pick<QuoteContent, "issuedAt" | "earlyDays">) {
+  return new Date(new Date(c.issuedAt).getTime() + (Number(c.earlyDays) || 0) * 86400000);
+}
+
+// % de descuento que le toca a quien aprueba en ese momento (0 si ya pasó el plazo)
+export function earlyDiscountAt(c: Pick<QuoteContent, "issuedAt" | "earlyDays" | "earlyDiscount">, at: Date) {
+  return at.getTime() < earlyDeadline(c).getTime() ? clampPct(c.earlyDiscount) : 0;
+}
+
+// Precio con descuento, en pesos enteros
+export function discounted(price: number, percent: number | undefined) {
+  const pct = clampPct(percent);
+  return pct > 0 ? Math.round(price * (1 - pct / 100)) : price;
 }
 
 export const DEFAULT_SECOND_WHEN = "al presentar la identidad";
