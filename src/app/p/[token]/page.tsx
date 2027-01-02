@@ -77,6 +77,44 @@ export default async function ProposalPage({
   const finalPrice = discounted(chosen.price, discount);
   const totalWeeks = c.weeks;
   const works = worksForQuote(studio.works, c.workIds);
+  // Lo que no entra en el precio: la nota correspondiente, repetida junto a la inversión
+  const excluded = c.notes.find((n) => /insumos externos|no incluye/i.test(n.title));
+  const longDay = (d: Date) => d.toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
+  const minPrice = Math.min(...c.options.map((o) => o.price));
+  const oneScope = single || approved;
+  const shownPrice = approved ? finalPrice : chosen.price;
+  // Calendario de pagos de una opción, con montos
+  const schedule = (price: number) =>
+    [
+      { label: "Para iniciar", percent: split.advance },
+      { label: capitalize(split.when), percent: split.second },
+      { label: "Contraentrega", percent: split.balance },
+    ]
+      .filter((x) => x.percent > 0)
+      .map((x) => ({ ...x, amount: (price * x.percent) / 100 }));
+  const summaryRows: { label: string; value: string; detail: string }[] = [
+    {
+      label: "Qué recibes",
+      value: oneScope ? chosen.name : `${c.options.length} opciones para elegir`,
+      detail: oneScope ? `${chosen.features.length} puntos incluidos, todos en la sección Inversión.` : c.options.map((o) => o.name).join(" · "),
+    },
+    { label: "Cuánto tarda", value: oneScope ? chosen.duration : `${c.weeks} semanas`, detail: "Cuenta desde que recibimos el anticipo." },
+    {
+      label: "Cuánto cuesta",
+      value: `${oneScope ? "" : "Desde "}${formatMoney(oneScope ? shownPrice : minPrice)} MXN`,
+      detail: `Con factura son ${formatMoney(clientAmount(oneScope ? shownPrice : minPrice, true))}, con el IVA incluido.${
+        discount > 0 && !approved ? ` Si confirmas antes del ${earlyLabel}, ${oneScope ? `queda en ${formatMoney(finalPrice)} más IVA` : `tienes ${discount}% de descuento`}.` : ""
+      }`,
+    },
+    {
+      label: "Cómo pagas",
+      value: `${schedule(1).length === 1 ? "Un pago" : `${schedule(1).length} pagos`}`,
+      detail: `${paymentTermsText(c)}.`,
+    },
+    approved
+      ? { label: "Estado", value: "Aprobada", detail: quote.approvedAt ? `El ${longDay(quote.approvedAt)}.` : "" }
+      : { label: "Hasta cuándo vale", value: longDay(expires), detail: expired ? "Ya venció. Escríbenos y la actualizamos." : "Después de esa fecha se actualizan precio y agenda." },
+  ];
   const waApprove = whatsappLink(studio.whatsapp, `Hola, revisé la propuesta de ${c.brandName} y quiero arrancar.`);
 
   return (
@@ -102,6 +140,7 @@ export default async function ProposalPage({
             </span>
           </span>
           <nav className="hidden gap-7 text-[13px] text-black/60 md:flex">
+            <a href="#resumen" className="hover:text-black">Resumen</a>
             <a href="#proceso" className="hover:text-black">Proceso</a>
             <a href="#trabajos" className="hover:text-black">Trabajos</a>
             <a href="#inversion" className="hover:text-black">Inversión</a>
@@ -152,10 +191,36 @@ export default async function ProposalPage({
           </div>
         )}
 
-        {/* 02 · Hola */}
+        {/* 02 · Resumen */}
+        <section id="resumen" className="grid gap-8 pt-24 lg:grid-cols-[1fr_2fr]">
+          <p className="eyebrow">
+            <span className="text-black">02</span> En resumen
+          </p>
+          <div>
+            <h2 className="section-title">
+              Lo importante, <span className="text-black/45">en un minuto.</span>
+            </h2>
+            <dl className="mt-12">
+              {summaryRows.map((r) => (
+                <div key={r.label} className="grid gap-1 border-t border-black/10 py-5 sm:grid-cols-[160px_1fr] sm:gap-6">
+                  <dt className="text-[13px] text-black/55 sm:pt-1">{r.label}</dt>
+                  <dd>
+                    <p className="text-[22px] font-medium leading-tight tracking-[-0.02em]">{r.value}</p>
+                    <p className="mt-1 text-[14px] leading-snug text-black/60">{r.detail}</p>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <a href="#inversion" className="pill-dark mt-4 w-fit">
+              Ver qué incluye <span aria-hidden>→</span>
+            </a>
+          </div>
+        </section>
+
+        {/* 03 · Hola */}
         <section id="hola" className="grid gap-8 py-24 lg:grid-cols-[1fr_2fr]">
           <p className="eyebrow">
-            <span className="text-black">02</span> Hola
+            <span className="text-black">03</span> Hola
           </p>
           <div>
             <h2 className="section-title">
@@ -177,11 +242,11 @@ export default async function ProposalPage({
           </div>
         </section>
 
-        {/* 03 · Visión */}
+        {/* 04 · Visión */}
         <section className="rounded-[28px] bg-[#121210] px-6 py-16 text-[#f1efe9] sm:px-10">
           <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
             <p className="eyebrow" style={{ color: "rgb(241 239 233 / 0.5)" }}>
-              <span className="text-[#f1efe9]">03</span> Nuestra visión
+              <span className="text-[#f1efe9]">04</span> Nuestra visión
             </p>
             <div>
               <h2 className="section-title">
@@ -223,11 +288,11 @@ export default async function ProposalPage({
           ))}
         </section>
 
-        {/* 04 · Proceso */}
+        {/* 05 · Proceso */}
         <section id="proceso" className="py-24">
           <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
             <p className="eyebrow">
-              <span className="text-black">04</span> Nuestro proceso
+              <span className="text-black">05</span> Nuestro proceso
             </p>
             <h2 className="section-title">
               Un proceso claro. <span className="text-black/45">Un resultado cuidado.</span>
@@ -258,12 +323,12 @@ export default async function ProposalPage({
           </div>
         </section>
 
-        {/* 05 · Trabajos */}
+        {/* 06 · Trabajos */}
         {works.length > 0 && (
           <section id="trabajos" className="pb-24">
             <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
               <p className="eyebrow">
-                <span className="text-black">05</span> Marcas afines
+                <span className="text-black">06</span> Marcas afines
               </p>
               <h2 className="section-title">
                 Trabajos <span className="text-black/45">relacionados.</span>
@@ -288,11 +353,11 @@ export default async function ProposalPage({
           </section>
         )}
 
-        {/* 06 · Inversión */}
+        {/* 07 · Inversión */}
         <section id="inversion" className="pb-24">
           <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
             <p className="eyebrow">
-              <span className="text-black">06</span> Inversión
+              <span className="text-black">07</span> Inversión
             </p>
             <h2 className="section-title">
               {single ? (
@@ -327,7 +392,7 @@ export default async function ProposalPage({
                   </p>
                 )}
                 <p className="mt-3 max-w-xs text-[12px] text-[#f1efe9]/55">
-                  Más IVA en caso de requerir factura. {paymentTermsText(c)}.
+                  Con factura son {formatMoney(clientAmount(shownPrice, true))}, con el IVA incluido. {paymentTermsText(c)}.
                 </p>
                 <a href="#aprobar" className="pill-light mt-auto w-fit !bg-[#f1efe9] pt-2.5 sm:mt-16">
                   {approved ? "Ver aprobación" : "Aprobar propuesta"} <span aria-hidden>→</span>
@@ -350,7 +415,7 @@ export default async function ProposalPage({
                   {split.second > 0 && (
                     <div className="rounded-2xl bg-[#f1efe9] p-4">
                       <p className="text-[22px] font-medium">{formatMoney((finalPrice * split.second) / 100)}</p>
-                      <p className="text-[11px] text-black/55">{split.when.charAt(0).toUpperCase() + split.when.slice(1)}</p>
+                      <p className="text-[11px] text-black/55">{capitalize(split.when)}</p>
                     </div>
                   )}
                   {(split.balance > 0 || split.second === 0) && (
@@ -400,8 +465,27 @@ export default async function ProposalPage({
                     ))}
                   </ul>
                   {o.note && <p className="mt-4 text-[12px] opacity-60">{o.note}</p>}
+                  {(!approved || o.key === chosen.key) && (
+                    <div className={`mt-6 border-t pt-4 text-[13px] ${o.recommended ? "border-white/20" : "border-black/20"}`}>
+                      <p className="mb-2 opacity-60">{discount > 0 ? `Pagos, con el ${discount}% de descuento` : "Pagos"}</p>
+                      {schedule(discounted(o.price, discount)).map((x) => (
+                        <p key={x.label} className="flex justify-between gap-4 py-1">
+                          <span>{x.label}</span>
+                          <span className="shrink-0">{formatMoney(x.amount)}</span>
+                        </p>
+                      ))}
+                      <p className="mt-2 opacity-60">Más IVA si requieres factura.</p>
+                    </div>
+                  )}
                 </div>
               ))}
+            </div>
+          )}
+
+          {excluded && (
+            <div className="mt-3 rounded-[28px] border border-black/10 p-6 sm:p-8">
+              <p className="eyebrow mb-3">Qué no incluye</p>
+              <p className="max-w-3xl text-[14px] leading-relaxed text-black/70">{fillNote(excluded.body, c)}</p>
             </div>
           )}
 
@@ -418,11 +502,11 @@ export default async function ProposalPage({
           )}
         </section>
 
-        {/* 07 · Notas */}
+        {/* 08 · Notas */}
         <section className="pb-24">
           <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
             <p className="eyebrow">
-              <span className="text-black">07</span> Notas importantes
+              <span className="text-black">08</span> Notas importantes
             </p>
             <h2 className="section-title">
               Lo que hay que <span className="text-black/45">saber.</span>
@@ -438,10 +522,53 @@ export default async function ProposalPage({
           </div>
         </section>
 
-        {/* 08 · Aprobar */}
+        {/* 09 · Siguientes pasos */}
+        <section id="pasos" className="grid gap-8 pb-24 lg:grid-cols-[1fr_2fr]">
+          <p className="eyebrow">
+            <span className="text-black">09</span> Siguientes pasos
+          </p>
+          <div>
+            <h2 className="section-title">
+              Qué pasa <span className="text-black/45">al aprobar.</span>
+            </h2>
+            <ol className="mt-12">
+              {[
+                ["Apruebas la propuesta", single ? "Aquí abajo, con tu nombre." : "Aquí abajo: eliges tu opción y pones tu nombre."],
+                [
+                  "Pagas el anticipo",
+                  `${oneScope ? `${formatMoney((finalPrice * split.advance) / 100)} MXN${discount > 0 && !approved ? ` con el ${discount}% de descuento` : ""}, más IVA si requieres factura. ` : `${split.advance}% de la opción que elijas. `}Te mostramos los datos de la cuenta en cuanto apruebas.`,
+                ],
+                ["Nos cuentas de tu marca", "Te mandamos un cuestionario sobre tu negocio, tus clientes y lo que buscas."],
+                ["Arrancamos", `Empezamos con la fase ${c.phases[0]?.number ?? "01"}: ${c.phases[0]?.name ?? "investigación"}.`],
+              ].map(([title, detail], i) => (
+                <li key={title} className="grid grid-cols-[40px_1fr] border-t border-black/10 py-5">
+                  <span className="pt-1 text-[13px] text-black/55">{i + 1}</span>
+                  <div>
+                    <p className="text-[19px] font-medium leading-tight">{title}</p>
+                    <p className="mt-1 text-[14px] leading-snug text-black/60">{detail}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {(c.needs?.length ?? 0) > 0 && (
+              <div className="mt-8 rounded-[28px] bg-[#e7e4db] p-6 sm:p-8">
+                <p className="eyebrow mb-3">Qué necesitamos de ti</p>
+                <ul>
+                  {c.needs!.map((n, i) => (
+                    <li key={i} className="border-t border-black/10 py-3 text-[14px]">
+                      {n}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* 10 · Aprobar */}
         <section id="aprobar" className="rounded-[28px] px-6 py-16 text-[#f1efe9] sm:px-10" style={{ background: "var(--dark)" }}>
           <p className="eyebrow text-[#f1efe9]/60">
-            <span className="text-[#f1efe9]">08</span> {approved ? "Propuesta aprobada" : "Empezar proyecto"}
+            <span className="text-[#f1efe9]">10</span> {approved ? "Propuesta aprobada" : "Empezar proyecto"}
           </p>
           <h2 className="mt-6 text-[clamp(64px,10vw,140px)] font-medium leading-[0.9] tracking-[-0.05em]">
             Muchas
@@ -610,6 +737,10 @@ function WorkCard({ work: w }: { work: StudioWork }) {
       </div>
     </div>
   );
+}
+
+function capitalize(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 function isDark(hex: string) {
