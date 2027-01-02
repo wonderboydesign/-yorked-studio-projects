@@ -518,6 +518,7 @@ export default function QuoteEditor({ quoteId, notify, onClose }: { quoteId: str
               </div>
             </div>
             <p className="text-xs text-muted">Queda así: {paymentTermsText(content)}. Con el segundo pago en 0 son solo dos pagos.</p>
+            <LinesArea label="Qué necesitamos del cliente (uno por línea; vacío = no se muestra)" value={content.needs ?? []} onChange={(needs) => update((c) => ({ ...c, needs }))} />
             {content.notes.map((n, i) => (
               <div key={i} className="space-y-1">
                 <input

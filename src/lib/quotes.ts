@@ -126,6 +126,8 @@ export interface QuoteContent {
   extras: QuoteExtra[];
   notes: QuoteNote[];
   visionPoints: string[];
+  // Lo que el cliente tiene que poner de su parte; vacío = no se muestra
+  needs?: string[];
   // Trabajos relacionados que muestra esta propuesta; vacío = todos
   workIds?: string[];
 }
@@ -206,8 +208,8 @@ Pagos: 50% anticipo, 25% al presentar la identidad, 25% contraentrega. Vigencia 
 export const DEFAULT_PHASES: QuotePhase[] = [
   {
     number: "01",
-    name: "Brand Intelligence",
-    subtitle: "Briefing & Research",
+    name: "Investigación y estrategia",
+    subtitle: "Brand Intelligence",
     description:
       "La base intelectual del proyecto. Antes de diseñar entendemos el contexto completo del negocio, su operación y su cliente objetivo, para asegurar que la marca sea un activo rentable y relevante.",
     items: [
@@ -220,8 +222,8 @@ export const DEFAULT_PHASES: QuotePhase[] = [
   },
   {
     number: "02",
-    name: "Core Identity System",
-    subtitle: "ADN visual",
+    name: "Diseño de tu identidad",
+    subtitle: "Core Identity System",
     description:
       "Aquí se construye el lenguaje visual maestro: un sistema coherente, técnico y escalable, que permite que la marca sea reconocible incluso sin mostrar el logo.",
     items: [
@@ -235,8 +237,8 @@ export const DEFAULT_PHASES: QuotePhase[] = [
   },
   {
     number: "03",
-    name: "Experience & Brand Assets",
-    subtitle: "Aplicaciones",
+    name: "Aplicaciones de la marca",
+    subtitle: "Experience & Brand Assets",
     description:
       "El sistema visual cobra vida. Traducimos la identidad maestra en herramientas de comunicación reales, asegurando que cada punto de contacto transmita la misma coherencia.",
     items: ["Aplicaciones principales de la marca", "Social media kit: plantillas editables en Canva"],
@@ -244,8 +246,8 @@ export const DEFAULT_PHASES: QuotePhase[] = [
   },
   {
     number: "04",
-    name: "Governance & Handover",
-    subtitle: "Entrega, brand portal y manual",
+    name: "Entrega final y manual",
+    subtitle: "Governance & Handover",
     description:
       "No entregamos archivos sueltos. Entregamos una herramienta de gestión de marca que garantiza que la identidad pueda ser utilizada, replicada y cuidada por cualquier equipo o proveedor.",
     items: [
@@ -273,7 +275,11 @@ export const DEFAULT_NOTES: QuoteNote[] = [
   },
   {
     title: "Anticipo",
-    body: "El pago inicial no es reembolsable, ya que asegura el espacio en la agenda estratégica del estudio y cubre la fase de Brand Intelligence.",
+    body: "El pago inicial no es reembolsable, ya que asegura el espacio en la agenda estratégica del estudio y cubre la fase de investigación y estrategia.",
+  },
+  {
+    title: "Rondas de ajuste",
+    body: "Una ronda es un solo envío con todos los comentarios de tu equipo sobre una entrega. El número de rondas incluidas está en la inversión; cada ronda extra cuesta $2,500 MXN. Un cambio de dirección ya aprobada se cotiza aparte.",
   },
   {
     title: "Insumos externos",
@@ -299,6 +305,13 @@ export const DEFAULT_EXTRAS: QuoteExtra[] = [
   { name: "Naming y verificación de disponibilidad", price: "$14,000 MXN" },
   { name: "Gestión de registro de marca ante IMPI", price: "$6,000 MXN + derechos" },
   { name: "Ronda de refinamiento extra", price: "$2,500 MXN" },
+];
+
+export const DEFAULT_NEEDS = [
+  "Una persona que apruebe y junte los comentarios de tu equipo",
+  "Información de tu negocio: productos, clientes y competencia",
+  "Lo que ya tengas: logo actual, fotos y textos",
+  "Tu respuesta a cada entrega en máximo 5 días hábiles, para cuidar la fecha final",
 ];
 
 export const DEFAULT_VISION_POINTS = [
@@ -360,6 +373,7 @@ export function defaultContent(brandName: string, category?: string | null): Quo
     extras: [],
     notes: DEFAULT_NOTES.map((n) => ({ ...n })),
     visionPoints: [...DEFAULT_VISION_POINTS],
+    needs: [...DEFAULT_NEEDS],
   };
 }
 
