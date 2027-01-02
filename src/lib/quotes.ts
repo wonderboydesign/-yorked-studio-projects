@@ -190,7 +190,7 @@ export const DEFAULT_STUDIO: StudioData = {
 - Opción B — Identidad de Marca (Fase 01 + 02 + 03 + 04, 5–7 semanas): $25,000 a $36,000 según aplicaciones. Todo lo de A + gramática visual, aplicaciones principales (empaque o vasos, tarjeta, firma), social media kit en Canva, brandbook y brand portal. 2 rutas visuales · 2 rondas.
 - Opción C — Sistema Completo (Fase 01–04 ampliado, 7–9 semanas): $62,000. Todo lo de B + empaque para 3 SKU, menú, señalética y rótulo, plantilla web en Figma, plantilla de presentación, brand portal activo. 3 rutas · 3 rondas.
 Extras: SKU adicional $5,000 · Ilustración custom para etiqueta $7,000 · Naming y verificación $14,000 · Registro ante IMPI $6,000 + derechos · Ronda de refinamiento extra $2,500.
-Pagos: 50% anticipo, 50% contraentrega. Vigencia 15 días; 5% de descuento si confirma en los primeros 7 días.`,
+Pagos: 50% anticipo, 25% al presentar la identidad, 25% contraentrega. Vigencia 15 días; 5% de descuento si confirma en los primeros 7 días.`,
   works: [
     { id: "312-cafe-barra", name: "312 Café/Barra", city: "Tamaulipas", year: "2025", tone: "#dfe5cf" },
     { id: "koffein", name: "Koffein", city: "Querétaro", year: "2022", tone: "#2b2d2a" },
@@ -330,6 +330,7 @@ export function defaultContent(brandName: string, category?: string | null): Quo
     earlyDays: 7,
     earlyDiscount: 5,
     advancePercent: 50,
+    secondPercent: 25,
     weeks: "6–7",
     phases: DEFAULT_PHASES.map((p) => ({ ...p, items: [...p.items] })),
     options: [
