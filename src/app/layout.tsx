@@ -5,7 +5,7 @@ import "@fontsource/open-sauce-sans/600.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Yorked Studio Task Manager",
+  title: "Yorked",
   description: "Gestión interna de proyectos y tareas",
   icons: {
   icon: [
