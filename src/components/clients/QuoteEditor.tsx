@@ -216,6 +216,7 @@ export default function QuoteEditor({ quoteId, notify, onClose }: { quoteId: str
                 Aprobada por <strong className="font-medium">{quote.approvedName}</strong>
                 {quote.approvedEmail && ` (${quote.approvedEmail})`} · Opción {quote.approvedOption} ·{" "}
                 {new Date(quote.approvedAt!).toLocaleString("es-MX", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })}
+                {(content.approvedDiscount ?? 0) > 0 && ` · con ${content.approvedDiscount}% de descuento por confirmar a tiempo`}
                 {quote.approvedNote && <span className="block mt-2 text-muted">“{quote.approvedNote}”</span>}
               </p>
             )}

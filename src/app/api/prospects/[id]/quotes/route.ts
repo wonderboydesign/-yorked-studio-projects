@@ -13,7 +13,11 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
   let content: object = defaultContent(prospect.brandName, prospect.category);
   if (typeof body.fromQuoteId === "string") {
     const source = await prisma.quote.findUnique({ where: { id: body.fromQuoteId } });
-    if (source) content = { ...(source.content as object), issuedAt: new Date().toISOString() };
+    if (source) {
+      // El descuento de la original no se hereda: se decide cuando aprueben ésta
+      const { approvedDiscount: _ignored, ...rest } = source.content as Record<string, unknown>;
+      content = { ...rest, issuedAt: new Date().toISOString() };
+    }
   }
 
   const quote = await prisma.quote.create({

@@ -8,7 +8,7 @@ import CopyRows from "@/components/CopyRows";
 import { AUTH_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 import { getStudio } from "@/lib/quotesServer";
 import { accentInk, clientAmount, isDarkColor, readableDark } from "@/lib/portal";
-import { bankFor, bankRows, instagramUrl, QuoteContent, StudioWork, fillNote, formatMoney, formatMonthYear, paymentSplit, paymentTermsText, whatsappLink, worksForQuote } from "@/lib/quotes";
+import { bankFor, bankRows, discounted, earlyDeadline, earlyDiscountAt, instagramUrl, QuoteContent, StudioWork, fillNote, formatMoney, formatMonthYear, paymentSplit, paymentTermsText, whatsappLink, worksForQuote } from "@/lib/quotes";
 import ApproveForm from "./ApproveForm";
 import ReceiptUpload from "./ReceiptUpload";
 import InvoiceChoice from "./InvoiceChoice";
@@ -67,10 +67,14 @@ export default async function ProposalPage({
   const issued = new Date(c.issuedAt);
   const expires = new Date(issued.getTime() + c.validDays * 86400000);
   const expired = !approved && Date.now() > expires.getTime();
-  const earlyUntil = new Date(issued.getTime() + c.earlyDays * 86400000);
+  const earlyUntil = earlyDeadline(c);
+  const earlyLabel = earlyUntil.toLocaleDateString("es-MX", { day: "numeric", month: "long" });
+  // Aprobada: el descuento que se ganó. Sin aprobar: el que tendría si aprueba hoy
+  const discount = approved ? c.approvedDiscount ?? 0 : expired ? 0 : earlyDiscountAt(c, new Date());
   const month = formatMonthYear(c.issuedAt);
   const single = c.options.length === 1;
   const chosen = c.options.find((o) => o.key === quote.approvedOption) ?? c.options.find((o) => o.recommended) ?? c.options[0];
+  const finalPrice = discounted(chosen.price, discount);
   const totalWeeks = c.weeks;
   const works = worksForQuote(studio.works, c.workIds);
   const waApprove = whatsappLink(studio.whatsapp, `Hola, revisé la propuesta de ${c.brandName} y quiero arrancar.`);
@@ -313,8 +317,15 @@ export default async function ProposalPage({
                   {c.brandName}
                 </p>
                 <p className="mt-16 text-[clamp(56px,7vw,96px)] font-medium leading-none tracking-[-0.045em]">
-                  {formatMoney(chosen.price)} <span className="text-[18px] tracking-normal text-[#f1efe9]/60">MXN</span>
+                  {formatMoney(approved ? finalPrice : chosen.price)} <span className="text-[18px] tracking-normal text-[#f1efe9]/60">MXN</span>
                 </p>
+                {discount > 0 && (
+                  <p className="mt-4 max-w-xs text-[15px] leading-snug">
+                    {approved
+                      ? `Incluye ${discount}% de descuento por confirmar a tiempo. Precio original: ${formatMoney(chosen.price)}.`
+                      : `Si confirmas antes del ${earlyLabel}: ${formatMoney(finalPrice)} MXN (${discount}% de descuento).`}
+                  </p>
+                )}
                 <p className="mt-3 max-w-xs text-[12px] text-[#f1efe9]/55">
                   Más IVA en caso de requerir factura. {paymentTermsText(c)}.
                 </p>
@@ -333,22 +344,25 @@ export default async function ProposalPage({
                 </ul>
                 <div className={`mt-6 grid grid-cols-2 gap-2 ${split.second > 0 && split.balance > 0 ? "sm:grid-cols-3" : ""}`}>
                   <div className="rounded-2xl bg-[#f1efe9] p-4">
-                    <p className="text-[22px] font-medium">{formatMoney((chosen.price * split.advance) / 100)}</p>
+                    <p className="text-[22px] font-medium">{formatMoney((finalPrice * split.advance) / 100)}</p>
                     <p className="text-[11px] text-black/55">Anticipo para iniciar</p>
                   </div>
                   {split.second > 0 && (
                     <div className="rounded-2xl bg-[#f1efe9] p-4">
-                      <p className="text-[22px] font-medium">{formatMoney((chosen.price * split.second) / 100)}</p>
+                      <p className="text-[22px] font-medium">{formatMoney((finalPrice * split.second) / 100)}</p>
                       <p className="text-[11px] text-black/55">{split.when.charAt(0).toUpperCase() + split.when.slice(1)}</p>
                     </div>
                   )}
                   {(split.balance > 0 || split.second === 0) && (
                     <div className={`rounded-2xl bg-[#f1efe9] p-4 ${split.second > 0 ? "col-span-2 sm:col-span-1" : ""}`}>
-                      <p className="text-[22px] font-medium">{formatMoney((chosen.price * split.balance) / 100)}</p>
+                      <p className="text-[22px] font-medium">{formatMoney((finalPrice * split.balance) / 100)}</p>
                       <p className="text-[11px] text-black/55">Contraentrega</p>
                     </div>
                   )}
                 </div>
+                {discount > 0 && !approved && (
+                  <p className="mt-3 text-[11px] text-black/55">Montos con el {discount}% de descuento, si confirmas antes del {earlyLabel}.</p>
+                )}
               </div>
             </div>
           ) : (
@@ -371,6 +385,13 @@ export default async function ProposalPage({
                   <p className="mt-8 text-[52px] font-medium leading-none tracking-[-0.04em]">
                     {formatMoney(o.price)} <span className="text-[15px] tracking-normal opacity-60">MXN</span>
                   </p>
+                  {discount > 0 && (!approved || o.key === chosen.key) && (
+                    <p className="mt-3 text-[13px] leading-snug">
+                      {approved
+                        ? `Con tu ${discount}% de descuento: ${formatMoney(finalPrice)} MXN`
+                        : `Antes del ${earlyLabel}: ${formatMoney(discounted(o.price, discount))} MXN`}
+                    </p>
+                  )}
                   <ul className="mt-6 flex-1">
                     {o.features.map((f, i) => (
                       <li key={i} className={`border-t py-2.5 text-[13px] ${o.recommended ? "border-white/10" : "border-black/10"}`}>
@@ -461,7 +482,7 @@ export default async function ProposalPage({
               </div>
               <BankDetails
                 studio={studio}
-                amount={clientAmount((chosen.price * split.advance) / 100, quote.wantsInvoice === true)}
+                amount={clientAmount((finalPrice * split.advance) / 100, quote.wantsInvoice === true)}
                 percent={split.advance}
                 withIva={quote.wantsInvoice}
               />
@@ -477,12 +498,11 @@ export default async function ProposalPage({
             <>
               <p className="mt-8 max-w-md text-[15px] text-[#f1efe9]/75">
                 Si la propuesta encaja, apruébala aquí y arrancamos con el briefing esta misma semana.
-                {Date.now() < earlyUntil.getTime() &&
-                  ` Confirmando antes del ${earlyUntil.toLocaleDateString("es-MX", { day: "numeric", month: "long" })} aplica un ${c.earlyDiscount}% de descuento.`}
+                {discount > 0 && ` Confirmando antes del ${earlyLabel} aplica un ${discount}% de descuento.`}
               </p>
               <ApproveForm
                 token={quote.token}
-                options={c.options.map((o) => ({ key: o.key, name: o.name, price: o.price }))}
+                options={c.options.map((o) => ({ key: o.key, name: o.name, price: discounted(o.price, discount) }))}
                 defaultOption={chosen.key}
                 whatsappUrl={waApprove}
               />
