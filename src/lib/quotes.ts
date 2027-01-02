@@ -130,6 +130,17 @@ export interface QuoteContent {
   needs?: string[];
   // Trabajos relacionados que muestra esta propuesta; vacío = todos
   workIds?: string[];
+  // Sección "Hola"; cada campo vacío usa el texto normal (ver helloText)
+  hello?: QuoteHello;
+}
+
+export interface QuoteHello {
+  names?: string; // a quién saluda: "Ana y Luis"; vacío = sin nombres
+  title?: string; // título, parte en negro
+  titleSoft?: string; // título, parte en gris
+  thanks?: string;
+  left?: string;
+  right?: string;
 }
 
 export interface BankData {
@@ -422,6 +433,31 @@ export function paymentTermsText(c: PaymentTerms) {
 const TERMS_TEMPLATE = "{advancePercent}% de anticipo para iniciar y {balancePercent}% contraentrega";
 
 // Sustituye {validDays}, {advancePercent}… en los textos de notas
+// Textos de la sección "Hola" cuando la cotización no trae los suyos
+export function defaultHello(c: Pick<QuoteContent, "brandName" | "touchpoints">, studioName: string) {
+  return {
+    title: "Una marca pensada como sistema,",
+    titleSoft: "no como logotipo.",
+    thanks: `Gracias por el interés en trabajar con ${studioName}.`,
+    left: `Esta propuesta presenta nuestro enfoque para el desarrollo de la identidad de ${c.brandName}: un sistema de marca sólido, coherente y preparado para vivir ${c.touchpoints}.`,
+    right:
+      "Entendemos el branding no como un ejercicio estético, sino como la creación de infraestructura estratégica que permite a una marca crecer, mantenerse relevante y operar con claridad a largo plazo.",
+  };
+}
+
+export function helloText(c: Pick<QuoteContent, "brandName" | "touchpoints" | "hello">, studioName: string) {
+  const base = defaultHello(c, studioName);
+  const h = c.hello ?? {};
+  return {
+    names: (h.names ?? "").trim().replace(/[.,\s]+$/, ""),
+    title: h.title?.trim() || base.title,
+    titleSoft: h.titleSoft?.trim() || base.titleSoft,
+    thanks: h.thanks?.trim() || base.thanks,
+    left: h.left?.trim() || base.left,
+    right: h.right?.trim() || base.right,
+  };
+}
+
 export function fillNote(text: string, c: QuoteContent) {
   const split = paymentSplit(c);
   return text

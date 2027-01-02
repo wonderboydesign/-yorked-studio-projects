@@ -1,5 +1,5 @@
 // Crea el primer usuario para poder entrar a la app, si todavía no existe.
-// Uso manual: SEED_NAME="Ana" SEED_EMAIL="ana@brada.mx" SEED_PASSWORD="algo-largo" npm run db:seed
+// Uso manual: SEED_NAME="Ana" SEED_EMAIL="ana@yorkedstudio.com" SEED_PASSWORD="algo-largo" npm run db:seed
 // También corre como parte de "npm run build": si faltan las variables SEED_*
 // o el usuario ya existe, no hace nada y termina sin error (para no romper el deploy).
 const { PrismaClient } = require("@prisma/client");
