@@ -80,7 +80,6 @@ export default async function ProposalPage({
   // Lo que no entra en el precio: la nota correspondiente, repetida junto a la inversión
   const excluded = c.notes.find((n) => /insumos externos|no incluye/i.test(n.title));
   const longDay = (d: Date) => d.toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
-  const minPrice = Math.min(...c.options.map((o) => o.price));
   const oneScope = single || approved;
   const shownPrice = approved ? finalPrice : chosen.price;
   // Calendario de pagos de una opción, con montos
@@ -92,25 +91,21 @@ export default async function ProposalPage({
     ]
       .filter((x) => x.percent > 0)
       .map((x) => ({ ...x, amount: (price * x.percent) / 100 }));
-  const summaryRows: { label: string; value: string; detail: string }[] = [
-    {
-      label: "Qué recibes",
-      value: oneScope ? chosen.name : `${c.options.length} opciones para elegir`,
-      detail: oneScope ? `${chosen.features.length} puntos incluidos, todos en la sección Inversión.` : c.options.map((o) => o.name).join(" · "),
-    },
-    { label: "Cuánto tarda", value: oneScope ? chosen.duration : `${c.weeks} semanas`, detail: "Cuenta desde que recibimos el anticipo." },
-    {
-      label: "Cuánto cuesta",
-      value: `${oneScope ? "" : "Desde "}${formatMoney(oneScope ? shownPrice : minPrice)} MXN`,
-      detail: `Con factura son ${formatMoney(clientAmount(oneScope ? shownPrice : minPrice, true))}, con el IVA incluido.${
-        discount > 0 && !approved ? ` Si confirmas antes del ${earlyLabel}, ${oneScope ? `queda en ${formatMoney(finalPrice)} más IVA` : `tienes ${discount}% de descuento`}.` : ""
-      }`,
-    },
-    {
-      label: "Cómo pagas",
-      value: `${schedule(1).length === 1 ? "Un pago" : `${schedule(1).length} pagos`}`,
-      detail: `${paymentTermsText(c)}.`,
-    },
+  // Resumen del inicio. El precio no va aquí: se ve en Inversión, junto a lo que
+  // incluye cada opción, para que nadie lo lea antes de entender el alcance.
+  const summaryRows: { label: string; value: string; detail?: string; lines?: [string, string][] }[] = [
+    oneScope
+      ? { label: "Qué recibes", value: chosen.name, detail: c.summary }
+      : { label: "Qué recibes", value: `${c.options.length} opciones para elegir`, detail: "Cambian en alcance, piezas incluidas y tiempo." },
+    oneScope
+      ? { label: "Cuánto tarda", value: chosen.duration, detail: "Cuenta desde que recibimos el anticipo." }
+      : {
+          label: "Cuánto tarda",
+          value: "Según la opción",
+          lines: c.options.map((o): [string, string] => [o.name, o.duration]),
+          detail: "Cuenta desde que recibimos el anticipo.",
+        },
+    { label: "Cómo pagas", value: schedule(1).length === 1 ? "Un pago" : `${schedule(1).length} pagos`, detail: `${paymentTermsText(c)}.` },
     approved
       ? { label: "Estado", value: "Aprobada", detail: quote.approvedAt ? `El ${longDay(quote.approvedAt)}.` : "" }
       : { label: "Hasta cuándo vale", value: longDay(expires), detail: expired ? "Ya venció. Escríbenos y la actualizamos." : "Después de esa fecha se actualizan precio y agenda." },
@@ -172,7 +167,7 @@ export default async function ProposalPage({
               {studio.city}, México
             </div>
             <div className="flex flex-wrap gap-2 sm:justify-end">
-              <a href="#hola" className="pill-light">Ver propuesta</a>
+              <a href="#resumen" className="pill-light">Ver propuesta</a>
               <a href="#aprobar" className="pill-dark">
                 {approved ? "Ver aprobación" : "Aprobar propuesta"} <span aria-hidden>→</span>
               </a>
@@ -206,13 +201,23 @@ export default async function ProposalPage({
                   <dt className="text-[13px] text-black/55 sm:pt-1">{r.label}</dt>
                   <dd>
                     <p className="text-[22px] font-medium leading-tight tracking-[-0.02em]">{r.value}</p>
-                    <p className="mt-1 text-[14px] leading-snug text-black/60">{r.detail}</p>
+                    {r.lines && (
+                      <ul className="mt-3 max-w-md">
+                        {r.lines.map(([name, value]) => (
+                          <li key={name} className="flex justify-between gap-6 py-1 text-[14px]">
+                            <span>{name}</span>
+                            <span className="shrink-0 text-black/60">{value}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {r.detail && <p className="mt-1 text-[14px] leading-snug text-black/60">{r.detail}</p>}
                   </dd>
                 </div>
               ))}
             </dl>
             <a href="#inversion" className="pill-dark mt-4 w-fit">
-              Ver qué incluye <span aria-hidden>→</span>
+              {single ? "Ver alcance e inversión" : "Ver opciones e inversión"} <span aria-hidden>→</span>
             </a>
           </div>
         </section>
