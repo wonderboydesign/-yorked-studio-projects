@@ -4,12 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import {
   DEFAULT_EXTRAS,
   DEFAULT_SECOND_WHEN,
+  DEFAULT_STUDIO,
   QUOTE_STATUS_LABELS,
   Quote,
   QuoteContent,
+  QuoteHello,
   QuoteOption,
   QuoteStatus,
   StudioWork,
+  defaultHello,
   formatMoney,
   paymentTermsText,
 } from "@/lib/quotes";
@@ -42,6 +45,7 @@ export default function QuoteEditor({ quoteId, notify, onClose }: { quoteId: str
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
   const [previewKey, setPreviewKey] = useState(0);
   const [works, setWorks] = useState<StudioWork[]>([]);
+  const [studioName, setStudioName] = useState(DEFAULT_STUDIO.studioName);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const latest = useRef<QuoteContent | null>(null);
 
@@ -59,7 +63,10 @@ export default function QuoteEditor({ quoteId, notify, onClose }: { quoteId: str
   useEffect(() => {
     fetch("/api/studio")
       .then((r) => r.json())
-      .then((s) => setWorks(s.works ?? []))
+      .then((s) => {
+        setWorks(s.works ?? []);
+        if (s.studioName) setStudioName(s.studioName);
+      })
       .catch(() => {});
   }, []);
 
@@ -162,6 +169,17 @@ export default function QuoteEditor({ quoteId, notify, onClose }: { quoteId: str
       </div>
     );
   }
+
+  // Sección "Hola": lo que no se ha cambiado muestra el texto normal y lo sigue
+  // (si cambia la marca, cambia ahí también); por eso no se guarda una copia
+  const helloBase = defaultHello(content, studioName);
+  const helloValue = (k: keyof typeof helloBase) => content.hello?.[k] ?? helloBase[k];
+  const setHello = (k: keyof QuoteHello, v: string) =>
+    update((c) => {
+      const same = k !== "names" && v === defaultHello(c, studioName)[k];
+      return { ...c, hello: { ...c.hello, [k]: same ? undefined : v } };
+    });
+  const helloEdited = Object.entries(content.hello ?? {}).some(([k, v]) => k !== "names" && v !== undefined);
 
   const url = quoteUrl(quote.token);
   const field = "field w-full rounded-xl px-3 py-2 text-sm";
@@ -307,6 +325,43 @@ export default function QuoteEditor({ quoteId, notify, onClose }: { quoteId: str
             </Row>
             <Row label="Semanas de trabajo">
               <input value={content.weeks} onChange={(e) => update((c) => ({ ...c, weeks: e.target.value }))} className={field} />
+            </Row>
+          </Group>
+
+          <Group
+            title="Hola"
+            action={
+              helloEdited && (
+                <Button tone="ghost" onClick={() => update((c) => ({ ...c, hello: { names: c.hello?.names } }))}>
+                  Volver al texto normal
+                </Button>
+              )
+            }
+          >
+            <Row label="Nombres de los clientes (como quieres que se lean; vacío = no se muestran)">
+              <input
+                value={content.hello?.names ?? ""}
+                onChange={(e) => setHello("names", e.target.value)}
+                placeholder="Ana y Luis"
+                className={field}
+              />
+            </Row>
+            <Row label="Agradecimiento">
+              <textarea value={helloValue("thanks")} rows={2} onChange={(e) => setHello("thanks", e.target.value)} placeholder={helloBase.thanks} className={area} />
+            </Row>
+            <div className="grid grid-cols-2 gap-2">
+              <Row label="Título, parte en negro">
+                <textarea value={helloValue("title")} rows={2} onChange={(e) => setHello("title", e.target.value)} placeholder={helloBase.title} className={area} />
+              </Row>
+              <Row label="Título, parte en gris">
+                <textarea value={helloValue("titleSoft")} rows={2} onChange={(e) => setHello("titleSoft", e.target.value)} placeholder={helloBase.titleSoft} className={area} />
+              </Row>
+            </div>
+            <Row label="Párrafo izquierdo">
+              <textarea value={helloValue("left")} rows={4} onChange={(e) => setHello("left", e.target.value)} placeholder={helloBase.left} className={area} />
+            </Row>
+            <Row label="Párrafo derecho">
+              <textarea value={helloValue("right")} rows={4} onChange={(e) => setHello("right", e.target.value)} placeholder={helloBase.right} className={area} />
             </Row>
           </Group>
 

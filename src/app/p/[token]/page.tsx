@@ -8,7 +8,7 @@ import CopyRows from "@/components/CopyRows";
 import { AUTH_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 import { getStudio } from "@/lib/quotesServer";
 import { accentInk, clientAmount, isDarkColor, readableDark } from "@/lib/portal";
-import { bankFor, bankRows, discounted, earlyDeadline, earlyDiscountAt, instagramUrl, QuoteContent, StudioWork, fillNote, formatMoney, formatMonthYear, paymentSplit, paymentTermsText, whatsappLink, worksForQuote } from "@/lib/quotes";
+import { bankFor, bankRows, discounted, earlyDeadline, earlyDiscountAt, instagramUrl, QuoteContent, StudioWork, fillNote, helloText, formatMoney, formatMonthYear, paymentSplit, paymentTermsText, whatsappLink, worksForQuote } from "@/lib/quotes";
 import ApproveForm from "./ApproveForm";
 import ReceiptUpload from "./ReceiptUpload";
 import InvoiceChoice from "./InvoiceChoice";
@@ -72,6 +72,7 @@ export default async function ProposalPage({
   // Aprobada: el descuento que se ganó. Sin aprobar: el que tendría si aprueba hoy
   const discount = approved ? c.approvedDiscount ?? 0 : expired ? 0 : earlyDiscountAt(c, new Date());
   const month = formatMonthYear(c.issuedAt);
+  const hello = helloText(c, studio.studioName);
   const single = c.options.length === 1;
   const chosen = c.options.find((o) => o.key === quote.approvedOption) ?? c.options.find((o) => o.recommended) ?? c.options[0];
   const finalPrice = discounted(chosen.price, discount);
@@ -229,20 +230,15 @@ export default async function ProposalPage({
           </p>
           <div>
             <h2 className="section-title">
-              Una marca pensada como sistema, <span className="text-black/45">no como logotipo.</span>
+              {hello.title} <span className="text-black/45">{hello.titleSoft}</span>
             </h2>
             <p className="mt-12 max-w-xl text-[22px] leading-snug">
-              Gracias por el interés en trabajar con {studio.studioName}.
+              {hello.names && <span className="block">Hola, {hello.names}.</span>}
+              {hello.thanks}
             </p>
             <div className="mt-10 grid gap-6 text-[15px] leading-relaxed text-black/65 md:grid-cols-2">
-              <p>
-                Esta propuesta presenta nuestro enfoque para el desarrollo de la identidad de {c.brandName}: un sistema de
-                marca sólido, coherente y preparado para vivir {c.touchpoints}.
-              </p>
-              <p>
-                Entendemos el branding no como un ejercicio estético, sino como la creación de infraestructura estratégica
-                que permite a una marca crecer, mantenerse relevante y operar con claridad a largo plazo.
-              </p>
+              <p className="whitespace-pre-line">{hello.left}</p>
+              <p className="whitespace-pre-line">{hello.right}</p>
             </div>
           </div>
         </section>
